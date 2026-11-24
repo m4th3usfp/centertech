@@ -32,3 +32,6 @@ Thumbs.db
 
 # Dump do banco (dados reais de cliente, não é pra versionar).
 /backups/
+
+# endereço do servidor do backup manual
+/scripts/backup-servidor.env

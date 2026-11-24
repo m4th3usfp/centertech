@@ -6,9 +6,8 @@ use App\Http\Controllers\Painel\PainelController;
 use App\Http\Controllers\Painel\PainelReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// A raiz não tem página própria: quem está logado vai para o painel, quem não está vai para o login.
+Route::get('/', fn () => redirect()->route(auth()->check() ? 'painel.index' : 'login'));
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

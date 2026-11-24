@@ -82,6 +82,10 @@
         @if ($followup)
             <div class="mb-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                 {{ $reasonLabel[$followup->reason] ?? $followup->reason }} · {{ $followup->status }}
+                @if ($followup->suggested_by === 'ai' && $followup->suggested_message)
+                    <span class="ml-1 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+                        data-tooltip="Rascunho escrito por IA. Revise antes de enviar.">IA</span>
+                @endif
             </div>
             @if ($followup->suggested_message)
                 <p class="max-w-xs max-md:max-w-none text-slate-700 dark:text-slate-300">{{ $followup->suggested_message }}</p>

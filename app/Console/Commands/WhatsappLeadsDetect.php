@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\Ai\DraftFollowup;
+use App\Models\LeadFollowup;
 use App\Models\Store;
 use App\Services\Leads\LostLeadReconnector;
 use App\Services\Whatsapp\StalledConversationDetector;
@@ -41,6 +43,31 @@ class WhatsappLeadsDetect extends Command
             $reconnection['leads_reconnected'],
         ));
 
+        $this->dispatchAiDrafts();
+
         return self::SUCCESS;
+    }
+
+    /** Com a IA ligada, pede o rascunho dos followups candidatos (fila; falha da IA não afeta a detecção). */
+    private function dispatchAiDrafts(): void
+    {
+        if (config('ai.driver') === 'off') {
+            return;
+        }
+
+        $ids = LeadFollowup::query()
+            ->where('status', 'candidate')
+            ->whereNull('suggested_message')
+            ->oldest('id')
+            ->limit((int) config('ai.max_drafts_per_run'))
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            DraftFollowup::dispatch($id);
+        }
+
+        if ($ids->isNotEmpty()) {
+            $this->components->info("{$ids->count()} rascunho(s) de IA enfileirado(s).");
+        }
     }
 }

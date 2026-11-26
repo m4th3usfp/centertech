@@ -171,13 +171,28 @@ class MessageRecorder
         $isGroup = str_ends_with($message->chat, '@g.us');
         $groupName = $isGroup ? $this->nullable($message->groupName ?? '') : null;
 
-        $chat = WhatsappChat::firstOrCreate(
+        // Só JIDs de telefone trazem o número; "@lid" é um identificador de privacidade.
+        $phone = ! $isGroup && preg_match('/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net)$/', $message->chat, $m) === 1 ? $m[1] : null;
+
+        // Mensagem pelo telefone de um contato que já tem conversa "@lid" com esse telefone: usa a
+        // mesma conversa, em vez de criar uma segunda para a mesma pessoa.
+        $chat = null;
+
+        if ($phone !== null && ! WhatsappChat::query()->where('whatsapp_account_id', $account->id)->where('chat_key', $chatKey)->exists()) {
+            $chat = WhatsappChat::query()
+                ->where('whatsapp_account_id', $account->id)
+                ->where('kind', 'individual')
+                ->where('phone', $phone)
+                ->orderBy('id')
+                ->first();
+        }
+
+        $chat ??= WhatsappChat::firstOrCreate(
             ['whatsapp_account_id' => $account->id, 'chat_key' => $chatKey],
             [
                 'jid' => $message->chat,
                 'kind' => $isGroup ? 'group' : 'individual',
-                // Só JIDs de telefone trazem o número; "@lid" é um identificador de privacidade.
-                'phone' => ! $isGroup && preg_match('/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net)$/', $message->chat, $m) === 1 ? $m[1] : null,
+                'phone' => $phone,
                 'display_name' => $groupName,
                 'ignored' => $isGroup && $this->isDenylistedGroup($groupName),
             ],

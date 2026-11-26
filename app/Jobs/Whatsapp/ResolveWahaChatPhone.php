@@ -3,6 +3,7 @@
 namespace App\Jobs\Whatsapp;
 
 use App\Models\WhatsappChat;
+use App\Services\Whatsapp\ChatMerger;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -84,6 +85,9 @@ class ResolveWahaChatPhone implements ShouldQueue
             }
 
             $chat->update(['phone' => $m[1]]);
+
+            // O mesmo contato pode já ter uma conversa "@c.us": vira uma só, para o lead e os botões valerem para todas as mensagens.
+            app(ChatMerger::class)->mergeDuplicatesOf($chat);
         } catch (Throwable $e) {
             Log::warning("ResolveWahaChatPhone: erro resolvendo o chat {$chat->id}: {$e->getMessage()}");
         }

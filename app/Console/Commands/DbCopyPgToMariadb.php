@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\CopiesDatabaseTables;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,7 @@ class DbCopyPgToMariadb extends Command
 
     protected $description = 'Copia os dados do Postgres para um MariaDB já migrado (confere a contagem no fim)';
 
-    /** Dados efêmeros ou controlados pelo Laravel no destino: não se copiam. */
-    private const SKIP = ['migrations', 'cache', 'cache_locks', 'sessions', 'jobs', 'failed_jobs'];
+    use CopiesDatabaseTables;
 
     public function handle(): int
     {
@@ -73,7 +73,7 @@ class DbCopyPgToMariadb extends Command
         $target = DB::connection($to);
 
         try {
-            $target->transaction(function () use ($tables, $from, $target, $to) {
+            $target->transaction(function () use ($tables, $from, $to) {
                 Schema::connection($to)->disableForeignKeyConstraints();
 
                 foreach ($tables as $table) {
@@ -90,42 +90,6 @@ class DbCopyPgToMariadb extends Command
         }
 
         return $this->verify($from, $to, $tables) ? self::SUCCESS : self::FAILURE;
-    }
-
-    /** @return list<string> tabelas em ordem de dependência (pai antes de filho) */
-    private function orderedTables(string $from): array
-    {
-        $names = collect(Schema::connection($from)->getTables())
-            ->pluck('name')
-            ->reject(fn ($t) => in_array($t, self::SKIP, true))
-            ->values()
-            ->all();
-
-        $deps = [];
-        foreach ($names as $table) {
-            $deps[$table] = collect(Schema::connection($from)->getForeignKeys($table))
-                ->pluck('foreign_table')
-                ->unique()
-                ->reject(fn ($t) => $t === $table || ! in_array($t, $names, true))
-                ->values()
-                ->all();
-        }
-
-        $ordered = [];
-        while ($deps !== []) {
-            $ready = array_keys(array_filter($deps, fn ($d) => array_diff($d, $ordered) === []));
-
-            if ($ready === []) {
-                $ready = [array_key_first($deps)]; // ciclo: segue, as FKs ficam desligadas na cópia
-            }
-
-            foreach ($ready as $table) {
-                $ordered[] = $table;
-                unset($deps[$table]);
-            }
-        }
-
-        return $ordered;
     }
 
     private function copyTable(string $from, string $to, string $table): int
@@ -165,25 +129,5 @@ class DbCopyPgToMariadb extends Command
         }
 
         return $count;
-    }
-
-    /** @param  list<string>  $tables */
-    private function verify(string $from, string $to, array $tables): bool
-    {
-        $ok = true;
-        $this->newLine();
-        $this->info('Conferência (origem × destino):');
-
-        foreach ($tables as $table) {
-            $a = DB::connection($from)->table($table)->count();
-            $b = DB::connection($to)->table($table)->count();
-            $same = $a === $b;
-            $ok = $ok && $same;
-            $this->line(sprintf('  %-28s %8d %8d  %s', $table, $a, $b, $same ? 'ok' : 'DIFERENTE'));
-        }
-
-        $ok ? $this->info('Tudo conferido: as contagens batem.') : $this->error('Contagens diferentes — NÃO use o destino.');
-
-        return $ok;
     }
 }

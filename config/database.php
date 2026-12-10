@@ -86,6 +86,22 @@ return [
 
         // Destino da migração Postgres → MariaDB (php artisan db:copy-pg-to-mariadb). Só é usada
         // nessa migração única; o app em si usa a conexão padrão (DB_CONNECTION).
+        // Destino da cópia MariaDB → Postgres (db:copy-mariadb-to-pg), ex.: o Postgres do Laravel Cloud.
+        'pgsql_target' => [
+            'driver' => 'pgsql',
+            'host' => env('PGSQL_TARGET_HOST'),
+            'port' => env('PGSQL_TARGET_PORT', '5432'),
+            'database' => env('PGSQL_TARGET_DATABASE'),
+            'username' => env('PGSQL_TARGET_USERNAME'),
+            'password' => env('PGSQL_TARGET_PASSWORD'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('PGSQL_TARGET_SSLMODE', 'require'),
+            'timezone' => env('DB_TIMEZONE', 'America/Sao_Paulo'),
+        ],
+
         'mariadb_target' => [
             'driver' => 'mariadb',
             'host' => env('MARIADB_TARGET_HOST'),

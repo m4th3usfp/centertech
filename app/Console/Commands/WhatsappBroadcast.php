@@ -9,9 +9,11 @@ use App\Services\Whatsapp\PhoneNormalizer;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -237,7 +239,7 @@ class WhatsappBroadcast extends Command
             return self::FAILURE;
         }
 
-        $this->components->info("Teste enviado para ".self::mask($phone)." pela {$store}. Nada foi gravado como 'enviado' para os clientes.");
+        $this->components->info('Teste enviado para '.self::mask($phone)." pela {$store}. Nada foi gravado como 'enviado' para os clientes.");
 
         return self::SUCCESS;
     }
@@ -382,18 +384,16 @@ class WhatsappBroadcast extends Command
     {
         $path = $this->sentPath($message);
 
-        if (! Storage::disk('local')->exists($path)) {
+        if (! $this->listDisk()->exists($path)) {
             return [];
         }
 
-        return array_values(array_filter(array_map('trim', explode("\n", Storage::disk('local')->get($path)))));
+        return array_values(array_filter(array_map('trim', explode("\n", (string) $this->listDisk()->get($path)))));
     }
 
     private function markSent(string $message, string $chatId): void
     {
-        $disk = Storage::disk('local');
-        $path = $this->sentPath($message);
-        $disk->append($path, $chatId);
+        $this->appendToList($this->sentPath($message), $chatId);
     }
 
     private const NO_WHATSAPP_PATH = 'broadcasts/no-whatsapp.list';
@@ -401,7 +401,7 @@ class WhatsappBroadcast extends Command
     /** @return list<string> Telefones que o WhatsApp disse não existir (valem para qualquer texto). */
     private function noWhatsappList(): array
     {
-        $disk = Storage::disk('local');
+        $disk = $this->listDisk();
 
         if (! $disk->exists(self::NO_WHATSAPP_PATH)) {
             return [];
@@ -412,7 +412,24 @@ class WhatsappBroadcast extends Command
 
     private function markNoWhatsapp(string $phone): void
     {
-        Storage::disk('local')->append(self::NO_WHATSAPP_PATH, $phone);
+        $this->appendToList(self::NO_WHATSAPP_PATH, $phone);
+    }
+
+    /**
+     * O disco padrão do app: localmente é o "local" de sempre; na nuvem, onde o disco do servidor é
+     * apagado a cada deploy, é o armazenamento de objetos (senão a lista de "já enviados" sumiria).
+     */
+    private function listDisk(): Filesystem
+    {
+        return Storage::disk(config('filesystems.default'));
+    }
+
+    /** Se não der para anotar o envio, para tudo: continuar significaria reenviar a mesma pessoa depois. */
+    private function appendToList(string $path, string $line): void
+    {
+        if ($this->listDisk()->append($path, $line) === false) {
+            throw new RuntimeException('Não consegui gravar a lista de envios; parando para não repetir mensagens.');
+        }
     }
 
     private static function mask(string $phone): string

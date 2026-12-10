@@ -26,13 +26,13 @@ class UserSetPassword extends Command
                 return self::FAILURE;
             }
 
-            if (User::query()->where('email', $email)->where('id', '!=', $user->id)->exists()) {
+            if (User::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->where('id', '!=', $user->id)->exists()) {
                 $this->components->error('Esse e-mail já está em uso por outro usuário.');
 
                 return self::FAILURE;
             }
         } else {
-            $user = User::query()->where('email', $email)->first();
+            $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->first();
 
             if ($user === null) {
                 $this->components->error('Usuário não encontrado. Use --name="Nome já cadastrado" para definir o e-mail dele.');

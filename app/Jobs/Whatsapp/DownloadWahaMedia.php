@@ -74,7 +74,13 @@ class DownloadWahaMedia implements ShouldQueue
             $extension = $this->extensionFor($media->mime_type, $media->source_url);
             $path = "whatsapp-media/{$media->whatsapp_message_id}-{$media->id}.{$extension}";
 
-            Storage::disk($disk)->put($path, $bytes);
+            // Os discos não lançam erro ("throw" => false): sem esta checagem a mídia ficaria como baixada sem existir.
+            if (! Storage::disk($disk)->put($path, $bytes)) {
+                Log::warning("DownloadWahaMedia: não consegui gravar a mídia {$media->id} no disco {$disk}.");
+                $media->update(['download_status' => 'failed']);
+
+                return;
+            }
 
             $media->update([
                 'storage_disk' => $disk,

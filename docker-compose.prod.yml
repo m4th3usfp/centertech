@@ -111,7 +111,7 @@ services:
   # Com WAHA_MODE=external o CRM usa o WAHA que já existe (URL/chave/sessão no .env.production).
   waha-center:
     profiles: [waha]
-    image: devlikeapro/waha
+    image: ${WAHA_IMAGE:-devlikeapro/waha}
     restart: unless-stopped
     # Teto de memória: em servidor compartilhado, evita que um WAHA faça o kernel matar outros serviços.
     mem_limit: ${WAHA_MEM_LIMIT:-1536m}
@@ -134,7 +134,7 @@ services:
 
   waha-genius:
     profiles: [waha]
-    image: devlikeapro/waha
+    image: ${WAHA_IMAGE:-devlikeapro/waha}
     restart: unless-stopped
     # Teto de memória: em servidor compartilhado, evita que um WAHA faça o kernel matar outros serviços.
     mem_limit: ${WAHA_MEM_LIMIT:-1536m}

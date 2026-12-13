@@ -11,7 +11,8 @@ class UserSeeder extends Seeder
     {
         foreach ([
             ['name' => 'Caio', 'role' => 'owner', 'owner_slot' => 1],
-            ['name' => 'Matheus', 'role' => 'admin', 'owner_slot' => null],
+            // Segundo owner (master): sempre tem acesso a todas as ações do painel.
+            ['name' => 'Matheus', 'role' => 'owner', 'owner_slot' => 2],
             ['name' => 'Rodrigo', 'role' => 'admin', 'owner_slot' => null],
             ['name' => 'João Pedro', 'role' => 'manager', 'owner_slot' => null],
             ['name' => 'Vendedoras', 'role' => 'seller', 'owner_slot' => null],

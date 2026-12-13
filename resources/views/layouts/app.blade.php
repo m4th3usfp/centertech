@@ -15,18 +15,42 @@
             }
         })();
     </script>
+    @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100">
+<body class="min-h-screen antialiased">
+    <div class="app-bg" aria-hidden="true"></div>
+
     @auth
-        <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-                <a href="{{ route('painel.index') }}" class="font-semibold tracking-tight">CRM WhatsApp</a>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
+        <header class="sticky top-0 z-40 border-b border-line bg-canvas">
+            <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+                <a href="{{ route('painel.index') }}" class="group flex items-center gap-2.5">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent-soft text-accent-strong transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105">
+                        <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5Z" stroke="currentColor" stroke-width="1.6" />
+                            <path d="M12 7.2 16.8 12 12 16.8 7.2 12 12 7.2Z" fill="currentColor" opacity=".6" />
+                        </svg>
+                    </span>
+                    <span class="flex flex-col leading-none">
+                        <span class="font-display text-lg font-semibold tracking-tight text-fg">CENTER TECH</span>
+                        <span class="mt-1 text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-muted">CRM WhatsApp</span>
+                    </span>
+                </a>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 text-sm">
+                    <a href="{{ route('atendimento.index') }}" aria-label="Abrir atendimento"
+                        class="btn btn-ghost h-9 {{ request()->routeIs('atendimento.*') ? 'border-accent/50 text-accent-strong' : '' }}">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 19.5 4 21l1.4-4.4A8.4 8.4 0 1 1 8.5 19.5Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 10.5h7m-7 3h4.5" />
+                        </svg>
+                        <span class="hidden sm:inline">Atendimento</span>
+                    </a>
+
                     @yield('header-actions')
 
                     <button type="button" id="themeToggle" aria-label="Alternar tema claro/escuro"
-                        class="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                        class="btn btn-ghost h-9 w-9 p-0">
                         <svg class="h-4 w-4 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-2.227-1.591 1.591M5.25 12H3m2.227-4.773L3.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
                         </svg>
@@ -34,34 +58,66 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
                         </svg>
                     </button>
-                    <span>{{ auth()->user()->name }}</span>
+
+                    <span class="hidden text-muted sm:inline">{{ auth()->user()->name }}</span>
+
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline dark:text-slate-400 dark:hover:text-slate-100">
-                            Sair
-                        </button>
+                        <button type="submit" class="btn btn-ghost h-9">Sair</button>
                     </form>
                 </div>
             </div>
         </header>
     @endauth
 
-    <main class="mx-auto max-w-6xl px-4 py-6">
+    @guest
+        <header class="sticky top-0 z-40 border-b border-line bg-canvas">
+            <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+                <a href="{{ url('/') }}" class="group flex items-center gap-2.5">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/40 bg-accent-soft text-accent-strong transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105">
+                        <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5Z" stroke="currentColor" stroke-width="1.6" />
+                            <path d="M12 7.2 16.8 12 12 16.8 7.2 12 12 7.2Z" fill="currentColor" opacity=".6" />
+                        </svg>
+                    </span>
+                    <span class="flex flex-col leading-none">
+                        <span class="font-display text-lg font-semibold tracking-tight text-fg">CENTER TECH</span>
+                        <span class="mt-1 text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-muted">CRM WhatsApp</span>
+                    </span>
+                </a>
+
+                <button type="button" id="themeToggle" aria-label="Alternar tema claro/escuro"
+                    class="btn btn-ghost h-9 w-9 p-0">
+                    <svg class="h-4 w-4 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-2.227-1.591 1.591M5.25 12H3m2.227-4.773L3.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+                    </svg>
+                    <svg class="hidden h-4 w-4 dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+    @endguest
+
+    <main class="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9">
         @auth
             @php $wahaDownStores = cache('waha_down_stores', []); @endphp
             @if (! empty($wahaDownStores))
-                <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
-                    ⚠️ WhatsApp desconectado: <strong>{{ collect($wahaDownStores)->map(fn ($s) => strtoupper($s))->implode(', ') }}</strong> — precisa escanear o QR de novo.
+                <div class="animate-slide-up mb-4 flex items-start gap-3 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.3 5.25h18.6a1.5 1.5 0 0 0 1.3-2.25L13.3 3.75a1.5 1.5 0 0 0-2.6 0L2.4 15.75a1.5 1.5 0 0 0 1.3 2.25Zm9.3-3h.008v.008H12v-.008Z" />
+                    </svg>
+                    <span>WhatsApp desconectado: <strong>{{ collect($wahaDownStores)->map(fn ($s) => strtoupper($s))->implode(', ') }}</strong> — precisa escanear o QR de novo.</span>
                 </div>
             @endif
         @endauth
 
-        <div id="flashStatus" class="mb-4 flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 {{ session('status') ? '' : 'hidden' }}">
+        <div id="flashStatus" class="animate-slide-up mb-4 flex items-center justify-between gap-3 rounded-2xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success {{ session('status') ? '' : 'hidden' }}">
             <span>{{ session('status') }}</span>
             @if (session('status_undo'))
                 <form method="POST" action="{{ session('status_undo.url') }}" class="shrink-0">
                     @csrf
-                    <button type="submit" class="whitespace-nowrap rounded-full border border-emerald-400 px-2.5 py-1 text-xs font-semibold hover:bg-emerald-100 dark:border-emerald-700 dark:hover:bg-emerald-900">
+                    <button type="submit" class="badge badge-go cursor-pointer transition-colors hover:bg-success/20">
                         {{ session('status_undo.label') }}
                     </button>
                 </form>
@@ -90,5 +146,7 @@
             }
         })();
     </script>
+
+    @stack('scripts')
 </body>
 </html>

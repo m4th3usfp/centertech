@@ -13,19 +13,16 @@
 @endphp
 
 @section('header-actions')
-    <a href="{{ route('painel.report', ['store' => $selectedStore]) }}"
-        class="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+    <a href="{{ route('painel.report', ['store' => $selectedStore]) }}" class="btn btn-ghost btn-sm">
         Relatório do dia
     </a>
 
-    <a href="{{ route('painel.boletos') }}"
-        class="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+    <a href="{{ route('painel.boletos') }}" class="btn btn-ghost btn-sm">
         🧾 Boletos
     </a>
 
-    <a href="{{ route('painel.parts.index') }}"
-        class="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-        🔧 Consultar preço/produtos
+    <a href="{{ route('painel.parts.index') }}" class="btn btn-ghost btn-sm">
+        🔧 Preços
     </a>
 
     @if ($stores->isNotEmpty())
@@ -34,8 +31,7 @@
             <input type="hidden" name="search" value="{{ $search }}">
             <input type="hidden" name="priority" value="{{ $priority }}">
             <input type="hidden" name="category" value="{{ $category }}">
-            <select name="store" onchange="this.form.submit()"
-                class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+            <select name="store" onchange="this.form.submit()" class="select w-auto py-1.5">
                 <option value="">Todas as lojas</option>
                 @foreach ($stores as $store)
                     <option value="{{ $store->id }}" @selected((string) $selectedStore === (string) $store->id)>{{ $store->code }}</option>
@@ -46,36 +42,45 @@
 @endsection
 
 @section('content')
-<div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
-    <nav class="flex min-w-0 max-w-full flex-nowrap gap-1 overflow-x-auto rounded-lg bg-slate-200/60 p-1 text-sm dark:bg-slate-800/60">
+<x-page-header eyebrow="Painel" title="Leads"
+    subtitle="Quem está mais perto de comprar aparece primeiro. Aprove, separe e feche cada contato — tudo em um só lugar."
+    class="mb-7" />
+
+<div class="mb-5 grid gap-3 lg:grid-cols-[auto_1fr] lg:items-center">
+    <nav class="flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-2xl border border-line bg-surface-2 p-1 text-sm">
         @foreach ($tabs as $t)
             <a href="{{ route('painel.index', ['tab' => $t, 'store' => $selectedStore, 'search' => $search, 'priority' => $priority, 'category' => $category]) }}"
-                class="whitespace-nowrap rounded-md px-3 py-1.5 font-medium {{ $tab === $t ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100' }}">
-                {{ $tabLabel[$t] }} <span class="text-slate-400 dark:text-slate-500">({{ $counts[$t] }})</span>
+                class="whitespace-nowrap rounded-xl px-3 py-1.5 font-semibold transition-colors duration-150 {{ $tab === $t ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-accent-soft hover:text-fg' }}">
+                {{ $tabLabel[$t] }}
+                <span class="{{ $tab === $t ? 'text-accent-fg/70' : 'text-muted/80' }}">({{ $counts[$t] }})</span>
             </a>
         @endforeach
     </nav>
 
-    <form method="GET" class="w-full text-sm md:w-auto md:flex-shrink-0">
+    <form method="GET" class="w-full text-sm lg:justify-self-end">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <input type="hidden" name="store" value="{{ $selectedStore }}">
         <input type="hidden" name="priority" value="{{ $priority }}">
         <input type="hidden" name="category" value="{{ $category }}">
-        <input type="search" name="search" id="leadSearchInput" value="{{ $search }}" placeholder="Nome, telefone, produto ou mensagem"
-            class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-base dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500 md:w-64 md:text-sm" autocomplete="off">
+        <div class="relative">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input type="search" name="search" id="leadSearchInput" value="{{ $search }}" placeholder="Nome, telefone, produto ou mensagem"
+                class="input pl-9 w-full lg:w-80" autocomplete="off">
+        </div>
     </form>
 </div>
 
-<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
     <form method="GET" class="flex w-full items-center gap-2 text-sm sm:w-auto">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <input type="hidden" name="store" value="{{ $selectedStore }}">
         <input type="hidden" name="search" value="{{ $search }}">
         <input type="hidden" name="category" value="{{ $category }}">
-        <label for="priorityFilter" class="font-medium text-slate-600 dark:text-slate-400">Prioridade:</label>
-        <select name="priority" id="priorityFilter" onchange="this.form.submit()"
-            class="min-w-0 flex-1 sm:flex-none rounded-lg border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <option value="">Todas as prioridades</option>
+        <label for="priorityFilter" class="font-medium text-muted">Prioridade:</label>
+        <select name="priority" id="priorityFilter" onchange="this.form.submit()" class="select min-w-0 flex-1 sm:w-auto sm:flex-none">
+            <option value="">Todas</option>
             <option value="alta" @selected($priority === 'alta')>🔥 Alta</option>
             <option value="media" @selected($priority === 'media')>🟡 Média</option>
             <option value="baixa" @selected($priority === 'baixa')>⚪ Baixa</option>
@@ -87,17 +92,16 @@
         <input type="hidden" name="store" value="{{ $selectedStore }}">
         <input type="hidden" name="search" value="{{ $search }}">
         <input type="hidden" name="priority" value="{{ $priority }}">
-        <label for="categoryFilter" class="font-medium text-slate-600 dark:text-slate-400">Produto:</label>
-        <select name="category" id="categoryFilter" onchange="this.form.submit()"
-            class="min-w-0 flex-1 sm:flex-none rounded-lg border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <option value="">Todos os produtos</option>
+        <label for="categoryFilter" class="font-medium text-muted">Produto:</label>
+        <select name="category" id="categoryFilter" onchange="this.form.submit()" class="select min-w-0 flex-1 sm:w-auto sm:flex-none">
+            <option value="">Todos</option>
             <option value="celular" @selected($category === 'celular')>📱 Celular</option>
             <option value="peca" @selected($category === 'peca')>🔧 Peças</option>
         </select>
     </form>
 </div>
 
-<div id="leadsResults">
+<div id="leadsResults" class="animate-fade">
     @include('painel.partials.leads-results', ['leads' => $leads, 'canDecide' => $canDecide])
 </div>
 
@@ -179,7 +183,7 @@
                 tooltipTimer = setTimeout(function () {
                     if (!tooltipEl) {
                         tooltipEl = document.createElement('div');
-                        tooltipEl.className = 'pointer-events-none fixed z-50 max-w-xs rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg dark:bg-slate-100 dark:text-slate-900';
+                        tooltipEl.className = 'animate-pop pointer-events-none fixed z-50 max-w-xs rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-fg shadow-lg';
                         document.body.appendChild(tooltipEl);
                     }
 
@@ -217,7 +221,7 @@
         toastRow.className = 'js-row-toast transition-opacity duration-500';
         const td = document.createElement('td');
         td.colSpan = colCount;
-        td.className = 'flex items-center justify-between gap-3 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200';
+        td.className = 'flex items-center justify-between gap-3 bg-success/10 px-4 py-2 text-xs font-medium text-success';
 
         const span = document.createElement('span');
         span.textContent = message;
@@ -229,7 +233,7 @@
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = undo.label;
-            button.className = 'whitespace-nowrap rounded-full border border-emerald-400 px-2.5 py-1 font-semibold hover:bg-emerald-100 dark:border-emerald-700 dark:hover:bg-emerald-900';
+            button.className = 'badge badge-go cursor-pointer transition-colors hover:bg-success/20';
             button.addEventListener('click', function () {
                 clearTimeout(hideTimer);
 

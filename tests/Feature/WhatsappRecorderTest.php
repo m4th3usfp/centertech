@@ -82,7 +82,7 @@ class WhatsappRecorderTest extends TestCase
         $this->assertSame(1, Event::count());
     }
 
-    public function test_group_message_creates_the_chat_with_its_name_but_ignores_irrelevant_body(): void
+    public function test_group_message_creates_the_chat_and_is_stored_in_the_inbox(): void
     {
         $status = $this->recorder()->record($this->account, $this->message(
             id: 'g1',
@@ -93,7 +93,7 @@ class WhatsappRecorderTest extends TestCase
             groupName: 'Grupo qualquer',
         ), 'web_extension');
 
-        $this->assertSame('ignored', $status);
+        $this->assertSame('stored', $status);
 
         $chat = WhatsappChat::sole();
         $this->assertSame('grupo_5511963381709_1561816551', $chat->chat_key);
@@ -101,11 +101,11 @@ class WhatsappRecorderTest extends TestCase
         $this->assertNull($chat->phone);
         $this->assertSame('Grupo qualquer', $chat->display_name);
         $this->assertFalse($chat->ignored);
-        $this->assertSame(0, WhatsappMessage::count());
+        $this->assertSame(1, WhatsappMessage::count());
         $this->assertSame(0, WhatsappGroupMessage::count());
     }
 
-    public function test_denylisted_group_is_ignored_even_talking_about_electronics(): void
+    public function test_denylisted_group_still_appears_in_the_inbox_but_not_in_the_group_topic_table(): void
     {
         config(['whatsapp.group_denylist' => ['VIP CENTER TECH']]);
 
@@ -116,12 +116,13 @@ class WhatsappRecorderTest extends TestCase
             groupName: 'vip center tech',
         ), 'web_extension');
 
-        $this->assertSame('ignored', $status);
-        $this->assertTrue(WhatsappChat::sole()->ignored);
+        $this->assertSame('stored', $status);
+        $this->assertFalse(WhatsappChat::sole()->ignored);
+        $this->assertSame(1, WhatsappMessage::count());
         $this->assertSame(0, WhatsappGroupMessage::count());
     }
 
-    public function test_non_denylisted_group_stores_only_electronics_talk(): void
+    public function test_non_denylisted_group_stores_every_message_but_only_electronics_talk_in_the_topic_table(): void
     {
         config(['whatsapp.group_denylist' => []]);
 
@@ -142,9 +143,9 @@ class WhatsappRecorderTest extends TestCase
             groupName: 'Grupo de vendas',
         ), 'web_extension');
 
-        $this->assertSame('ignored', $ignored);
+        $this->assertSame('stored', $ignored);
         $this->assertSame('stored', $stored);
-        $this->assertSame(0, WhatsappMessage::count());
+        $this->assertSame(2, WhatsappMessage::count());
 
         $message = WhatsappGroupMessage::sole();
         $this->assertSame('Grupo de vendas', $message->group_name);
@@ -153,7 +154,7 @@ class WhatsappRecorderTest extends TestCase
         $this->assertSame('Alguém tem carregador de iPhone?', $message->body);
     }
 
-    public function test_group_message_that_looks_like_a_price_catalog_is_ignored(): void
+    public function test_group_message_that_looks_like_a_price_catalog_is_still_in_the_inbox_but_not_in_the_topic_table(): void
     {
         config(['whatsapp.group_denylist' => []]);
 
@@ -164,7 +165,8 @@ class WhatsappRecorderTest extends TestCase
             groupName: 'Grupo de vendas',
         ), 'web_extension');
 
-        $this->assertSame('ignored', $status);
+        $this->assertSame('stored', $status);
+        $this->assertSame(1, WhatsappMessage::count());
         $this->assertSame(0, WhatsappGroupMessage::count());
     }
 
@@ -178,6 +180,7 @@ class WhatsappRecorderTest extends TestCase
 
         $this->assertSame('stored', $first);
         $this->assertSame('duplicate', $second);
+        $this->assertSame(1, WhatsappMessage::count());
         $this->assertSame(1, WhatsappGroupMessage::count());
     }
 
@@ -185,7 +188,7 @@ class WhatsappRecorderTest extends TestCase
     {
         // A resolução de verdade é assíncrona (App\Jobs\Whatsapp\ResolveWahaChatPhone, testado
         // à parte em ResolveWahaChatPhoneTest) — aqui só interessa o estado logo após gravar.
-        Queue::fake([ResolveWahaChatPhone::class]);
+        Queue::fake();
 
         $this->recorder()->record($this->account, $this->message(chat: '113404366831863@lid'), 'web_extension');
 

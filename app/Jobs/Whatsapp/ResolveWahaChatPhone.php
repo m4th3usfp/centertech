@@ -34,18 +34,25 @@ class ResolveWahaChatPhone implements ShouldQueue
 
     public function __construct(private readonly int $whatsappChatId) {}
 
-    public function handle(): void
+    /** @return int conversas duplicadas unidas (0 quando nada foi unido) */
+    public function handle(): int
     {
         $chat = WhatsappChat::find($this->whatsappChatId);
 
-        if ($chat === null || $chat->phone !== null || $chat->kind !== 'individual') {
-            return;
+        if ($chat === null || $chat->kind !== 'individual') {
+            return 0;
+        }
+
+        $needsName = $chat->display_name === null || trim($chat->display_name) === '';
+
+        if ($chat->phone !== null && ! $needsName) {
+            return 0;
         }
 
         $config = $this->wahaConfigFor($chat);
 
         if ($config === null) {
-            return;
+            return 0;
         }
 
         [$apiKey, $baseUrl, $session] = $config;
@@ -65,32 +72,47 @@ class ResolveWahaChatPhone implements ShouldQueue
             if (! $response->successful()) {
                 Log::info("ResolveWahaChatPhone: WAHA não resolveu o chat {$chat->id} ainda (status {$response->status()}).");
 
-                return;
+                return 0;
             }
 
-            $id = $response->json('id');
+            $payload = $response->json();
+            $id = is_array($payload) ? ($payload['id'] ?? null) : null;
+            $name = is_array($payload) ? trim((string) ($payload['pushname'] ?? $payload['name'] ?? '')) : '';
 
-            if (! is_string($id) || preg_match('/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net)$/', $id, $m) !== 1) {
-                Log::info("ResolveWahaChatPhone: resposta do WAHA sem telefone resolvido pro chat {$chat->id}.");
+            $updates = [];
 
-                return;
+            if ($name !== '' && $needsName) {
+                $updates['display_name'] = $name;
             }
 
-            // Já vimos o WAHA devolver os mesmos dígitos do "@lid" formatados como se fossem
-            // "@c.us" quando não consegue resolver de verdade — isso não é um telefone real.
-            if ($m[1] === $chat->chat_key) {
-                Log::info("ResolveWahaChatPhone: WAHA devolveu os mesmos dígitos do lid pro chat {$chat->id}, ignorando (não é telefone de verdade).");
-
-                return;
+            if (is_string($id) && preg_match('/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net)$/', $id, $m) === 1) {
+                // Já vimos o WAHA devolver os mesmos dígitos do "@lid" formatados como se fossem
+                // "@c.us" quando não consegue resolver de verdade — isso não é um telefone real.
+                if ($m[1] === $chat->chat_key) {
+                    Log::info("ResolveWahaChatPhone: WAHA devolveu os mesmos dígitos do lid pro chat {$chat->id}, ignorando o telefone (não é de verdade).");
+                } else {
+                    $updates['phone'] = $m[1];
+                }
             }
 
-            $chat->update(['phone' => $m[1]]);
+            if ($updates === []) {
+                Log::info("ResolveWahaChatPhone: resposta do WAHA sem telefone/name resolvido pro chat {$chat->id}.");
 
-            // O mesmo contato pode já ter uma conversa "@c.us": vira uma só, para o lead e os botões valerem para todas as mensagens.
-            app(ChatMerger::class)->mergeDuplicatesOf($chat);
+                return 0;
+            }
+
+            $chat->update($updates);
+
+            // O mesmo contato pode já ter uma conversa "@c.us": vira uma só, para o lead e os
+            // botões valerem para todas as mensagens. Só faz sentido quando o telefone apareceu.
+            if (isset($updates['phone'])) {
+                return app(ChatMerger::class)->mergeDuplicatesOf($chat);
+            }
         } catch (Throwable $e) {
             Log::warning("ResolveWahaChatPhone: erro resolvendo o chat {$chat->id}: {$e->getMessage()}");
         }
+
+        return 0;
     }
 
     /** @return array{0: string, 1: string, 2: string}|null [api_key, base_url, session] */

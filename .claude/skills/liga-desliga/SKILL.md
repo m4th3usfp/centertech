@@ -17,6 +17,17 @@ cd /home/mix/centercorp && docker compose stop
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
+Se o `waha-test` de teste (perfil do compose, número de teste) estiver no ar, parar junto — sem
+ele o `down` falha com "still in use" na rede `*_sail`:
+
+```
+docker compose --profile waha-test stop
+```
+
+Pra desligar **tudo** (containers + rede, volumes preservados): `docker compose --profile waha-test down`
+(sem `-v` — `-v` apaga o banco e a sessão do WAHA). Container manual avulso chamado `waha-test`
+criado com `docker run` segura a rede sail no `down`; se existir, substituir pelo serviço do perfil.
+
 Se algum WAHA local ainda estiver de pé (`waha-center`, `waha-genius`), parar também, de dentro
 da pasta `waha`:
 

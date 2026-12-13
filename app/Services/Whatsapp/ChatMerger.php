@@ -7,6 +7,7 @@ use App\Models\WhatsappChat;
 use App\Models\WhatsappMessage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * O WhatsApp identifica o mesmo contato de dois jeitos ("telefone@c.us" e "numero@lid"), e o
@@ -50,6 +51,21 @@ class ChatMerger
             return 0;
         }
 
+        // Dois lead abertos são duas decisões pendentes: unir as conversas esconderia uma delas
+        // (vira só um lead no painel). Melhor deixar as duas e avisar do que perder uma.
+        $openLeads = Lead::query()
+            ->whereIn('whatsapp_chat_id', $chats->pluck('id'))
+            ->where('status', 'open')
+            ->whereNull('deleted_at')
+            ->pluck('whatsapp_chat_id')
+            ->unique();
+
+        if ($openLeads->count() > 1) {
+            Log::warning('ChatMerger: não mesclei as conversas '.$chats->pluck('id')->implode(', ').' porque mais de uma tem lead aberto.');
+
+            return 0;
+        }
+
         $keep = $this->keeperFor($chats);
 
         foreach ($chats->where('id', '!=', $keep->id) as $drop) {
@@ -79,6 +95,12 @@ class ChatMerger
 
             if (blank($keep->display_name) && filled($drop->display_name)) {
                 $changes['display_name'] = $drop->display_name;
+            }
+
+            if (blank($keep->avatar_path) && filled($drop->avatar_path)) {
+                $changes['avatar_disk'] = $drop->avatar_disk;
+                $changes['avatar_path'] = $drop->avatar_path;
+                $changes['avatar_updated_at'] = $drop->avatar_updated_at;
             }
 
             if (blank($keep->phone) && filled($drop->phone)) {

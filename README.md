@@ -32,8 +32,8 @@ As tabelas tratadas têm chaves únicas para upsert idempotente por loja e ID Ge
 
 | Papel | Usuários | Acesso |
 | --- | --- | --- |
-| `owner` | Caio | Tudo, incluindo criar e remover admins, ver tokens e apagar dados. |
-| `admin` | Matheus, Rodrigo | Sincronização, mapeamento de situações, usuários abaixo de admin e todas as lojas. |
+| `owner` | Caio, Matheus (master) | Tudo, incluindo criar e remover admins, ver tokens e apagar dados. |
+| `admin` | Rodrigo | Sincronização, mapeamento de situações, usuários abaixo de admin e todas as lojas. |
 | `manager` | João Pedro | CRM, relatórios e lojas; pode reatribuir leads. |
 | `seller` | Vendedoras | Somente leads próprios e sua loja. |
 
@@ -188,12 +188,13 @@ cadastrado (a seed inicial só tem nome, sem e-mail):
 
 ```bash
 php artisan user:password caio@empresa.com --name="Caio"   # pede a senha, nunca a imprime
-php artisan user:decide Caio on                             # libera aprovar/descartar/decidir no painel
+php artisan user:decide João Pedro on                       # libera aprovar/descartar/decidir no painel
 ```
 
-`seller` só vê a loja em `users.store_id`; `manager`/`admin`/`owner` veem todas. Já **decidir**
-(aprovar, descartar, marcar como vendido/perdido) é por pessoa, não por papel — só quem tem
-`users.can_decide = true` (ligado com `user:decide`) vê os botões; todo mundo começa desligado.
+`seller` só vê a loja em `users.store_id`; `manager`/`admin`/`owner` veem todas. O `owner` (master)
+sempre pode **decidir** (aprovar, descartar, marcar vendido/perdido). Pros demais papéis decidir é
+por pessoa, não por papel — só quem tem `users.can_decide = true` (ligado com `user:decide`) vê os
+botões; os não-owners começam desligados.
 O painel lista os leads (abas Em andamento / Reconectar / Pós-venda / Desistiu / Todos) com a
 sugestão de reabordagem e os botões **Aprovar**, **Descartar**, **Comprou**, **Perdeu** e **Abrir no
 WhatsApp** (`wa.me` com o texto pronto quando existir, só depois de aprovado — o envio em si

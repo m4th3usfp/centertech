@@ -11,6 +11,7 @@ use App\Models\WhatsappAccount;
 use App\Models\WhatsappChat;
 use App\Models\WhatsappMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -123,6 +124,20 @@ class PainelTest extends TestCase
 
         $this->assertSame('candidate', $followup->fresh()->status);
         $this->assertSame('open', $lead->fresh()->status);
+    }
+
+    public function test_owner_always_sees_actions_and_can_decide_even_with_permission_off(): void
+    {
+        $store = Store::create(['code' => 'CENTER', 'name' => 'CENTER']);
+        $owner = $this->makeUser('master@center.com', 'senha-boa-123', 'owner', null, canDecide: false);
+        $lead = $this->makeLead($store, 'Cliente Master', '5534999990033');
+
+        $this->actingAs($owner)->get('/painel?tab=reconnect')
+            ->assertSee(route('painel.leads.won', $lead))
+            ->assertSee(route('painel.leads.lost', $lead));
+
+        $this->actingAs($owner)->post(route('painel.leads.won', $lead))->assertRedirect();
+        $this->assertSame('won', $lead->fresh()->status);
     }
 
     public function test_seller_with_can_decide_still_cannot_act_outside_their_store(): void
@@ -568,7 +583,7 @@ class PainelTest extends TestCase
     public function test_shows_a_banner_when_a_waha_store_is_down(): void
     {
         $user = $this->makeUser('owner@center.com', 'senha-boa-123');
-        \Illuminate\Support\Facades\Cache::forever('waha_down_stores', ['center']);
+        Cache::forever('waha_down_stores', ['center']);
 
         $this->actingAs($user)->get('/painel')
             ->assertSee('WhatsApp desconectado')
@@ -578,7 +593,7 @@ class PainelTest extends TestCase
     public function test_no_banner_when_every_waha_store_is_up(): void
     {
         $user = $this->makeUser('owner@center.com', 'senha-boa-123');
-        \Illuminate\Support\Facades\Cache::forever('waha_down_stores', []);
+        Cache::forever('waha_down_stores', []);
 
         $this->actingAs($user)->get('/painel')->assertDontSee('WhatsApp desconectado');
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Atendimento\AtendimentoController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Painel\BoletoController;
 use App\Http\Controllers\Painel\PainelController;
@@ -16,6 +17,14 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/atendimento', [AtendimentoController::class, 'index'])->name('atendimento.index');
+    Route::get('/atendimento/conversas', [AtendimentoController::class, 'list'])->name('atendimento.list');
+    Route::get('/atendimento/chats/{chat}', [AtendimentoController::class, 'show'])->name('atendimento.chat');
+    Route::get('/atendimento/chats/{chat}/mensagens', [AtendimentoController::class, 'messages'])->name('atendimento.messages');
+    Route::post('/atendimento/chats/{chat}/mensagens', [AtendimentoController::class, 'storeMessage'])->name('atendimento.messages.store');
+    Route::get('/atendimento/chats/{chat}/avatar', [AtendimentoController::class, 'avatar'])->name('atendimento.avatar');
+    Route::get('/atendimento/media/{media}', [AtendimentoController::class, 'media'])->name('atendimento.media');
 
     Route::get('/painel', [PainelController::class, 'index'])->name('painel.index');
     Route::get('/painel/pecas', [PainelController::class, 'parts'])->name('painel.parts.index');

@@ -4,6 +4,7 @@ namespace App\Services\Whatsapp;
 
 use App\Jobs\Whatsapp\DownloadWahaMedia;
 use App\Jobs\Whatsapp\ResolveWahaChatPhone;
+use App\Jobs\Whatsapp\SyncWahaChatAvatar;
 use App\Models\Event;
 use App\Models\WhatsappAccount;
 use App\Models\WhatsappChat;
@@ -57,10 +58,6 @@ class MessageRecorder
             return self::IGNORED;
         }
 
-        if (str_ends_with($message->chat, '@g.us')) {
-            return $this->recordGroupMessage($account, $message, $chatKey);
-        }
-
         $exists = WhatsappMessage::query()
             ->where('whatsapp_account_id', $account->id)
             ->where('external_id', $message->id)
@@ -71,13 +68,12 @@ class MessageRecorder
         }
 
         $result = self::STORED;
+        $isGroup = str_ends_with($message->chat, '@g.us');
 
-        DB::transaction(function () use ($account, $message, $source, $payload, $chatKey, &$result): void {
+        DB::transaction(function () use ($account, $message, $source, $payload, $chatKey, $isGroup, &$result): void {
             $sentAt = CarbonImmutable::createFromTimestamp($message->timestamp, config('app.timezone'));
-            $chat = $this->chatFor($account, $message, $chatKey, $sentAt);
+            $chat = $this->chatFor($account, $message, $chatKey, $sentAt, $source !== 'waha-sync');
 
-            // Mesma regra do grupo: chat marcado como ignorado (whatsapp:chats:ignore) não
-            // grava mensagem nova de conversa individual também — antes só valia pra grupo.
             if ($chat->ignored) {
                 $result = self::IGNORED;
 
@@ -109,64 +105,56 @@ class MessageRecorder
             if ($message->media !== null) {
                 $this->recordMedia($account, $stored, $message->media, $sentAt);
             }
+
+            // A inbox mostra todos os grupos; a tabela derivada continua só com o que interessa
+            // pro negócio (e nunca os grupos da denylist).
+            if ($isGroup) {
+                $this->recordRelevantGroupMessage($account, $chat, $message, $sentAt);
+            }
         });
 
         return $result;
     }
 
-    /**
-     * Grupo não é conversa de cliente individual: grupo na denylist (config/whatsapp.php)
-     * é ignorado por completo assim que aparece; os demais só são gravados em
-     * whatsapp_group_messages se ProductTopicMatcher achar que falam de eletrônico.
-     */
-    private function recordGroupMessage(WhatsappAccount $account, IncomingMessage $message, string $chatKey): string
-    {
-        $sentAt = CarbonImmutable::createFromTimestamp($message->timestamp, config('app.timezone'));
-        $result = self::IGNORED;
+    private function recordRelevantGroupMessage(
+        WhatsappAccount $account,
+        WhatsappChat $chat,
+        IncomingMessage $message,
+        CarbonImmutable $sentAt,
+    ): void {
+        if ($this->isDenylistedGroup($chat->display_name)) {
+            return;
+        }
 
-        DB::transaction(function () use ($account, $message, $chatKey, $sentAt, &$result): void {
-            $chat = $this->chatFor($account, $message, $chatKey, $sentAt);
+        $exists = WhatsappGroupMessage::query()
+            ->where('whatsapp_account_id', $account->id)
+            ->where('external_id', $message->id)
+            ->exists();
 
-            if ($chat->ignored) {
-                return;
-            }
+        if ($exists) {
+            return;
+        }
 
-            $exists = WhatsappGroupMessage::query()
-                ->where('whatsapp_account_id', $account->id)
-                ->where('external_id', $message->id)
-                ->exists();
+        $keywords = config('whatsapp.group_topics.keywords', []);
+        $maxPriceMentions = (int) config('whatsapp.group_topics.max_price_mentions', 1);
 
-            if ($exists) {
-                $result = self::DUPLICATE;
+        if (! ProductTopicMatcher::isRelevant($message->body, $keywords, $maxPriceMentions)) {
+            return;
+        }
 
-                return;
-            }
-
-            $keywords = config('whatsapp.group_topics.keywords', []);
-            $maxPriceMentions = (int) config('whatsapp.group_topics.max_price_mentions', 1);
-
-            if (! ProductTopicMatcher::isRelevant($message->body, $keywords, $maxPriceMentions)) {
-                return;
-            }
-
-            WhatsappGroupMessage::create([
-                'whatsapp_account_id' => $account->id,
-                'external_id' => $message->id,
-                'group_jid' => $message->chat,
-                'group_name' => $chat->display_name,
-                'sender_jid' => $message->senderJid,
-                'sender_name' => $this->nullable($message->senderName),
-                'body' => $this->clean($message->body),
-                'sent_at' => $sentAt,
-            ]);
-
-            $result = self::STORED;
-        });
-
-        return $result;
+        WhatsappGroupMessage::create([
+            'whatsapp_account_id' => $account->id,
+            'external_id' => $message->id,
+            'group_jid' => $message->chat,
+            'group_name' => $chat->display_name,
+            'sender_jid' => $message->senderJid,
+            'sender_name' => $this->nullable($message->senderName),
+            'body' => $this->clean($message->body),
+            'sent_at' => $sentAt,
+        ]);
     }
 
-    private function chatFor(WhatsappAccount $account, IncomingMessage $message, string $chatKey, CarbonImmutable $sentAt): WhatsappChat
+    private function chatFor(WhatsappAccount $account, IncomingMessage $message, string $chatKey, CarbonImmutable $sentAt, bool $dispatchAvatar = true): WhatsappChat
     {
         $isGroup = str_ends_with($message->chat, '@g.us');
         $groupName = $isGroup ? $this->nullable($message->groupName ?? '') : null;
@@ -194,7 +182,6 @@ class MessageRecorder
                 'kind' => $isGroup ? 'group' : 'individual',
                 'phone' => $phone,
                 'display_name' => $groupName,
-                'ignored' => $isGroup && $this->isDenylistedGroup($groupName),
             ],
         );
 
@@ -203,11 +190,6 @@ class MessageRecorder
         if ($isGroup) {
             if ($groupName !== null && $chat->display_name !== $groupName) {
                 $changes['display_name'] = $groupName;
-            }
-
-            // Cobre o caso do nome do grupo só ficar disponível numa mensagem seguinte.
-            if (! $chat->ignored && $this->isDenylistedGroup($groupName)) {
-                $changes['ignored'] = true;
             }
         } else {
             // O nome do contato vem de quem escreve; em grupo, quem escreve é outra pessoa.
@@ -232,6 +214,11 @@ class MessageRecorder
         if (! $isGroup && $chat->phone === null && str_ends_with($message->chat, '@lid')
             && Cache::add("waha_resolve_attempted:{$chat->id}", true, now()->addMinutes(10))) {
             ResolveWahaChatPhone::dispatch($chat->id);
+        }
+
+        if ($dispatchAvatar && ! $chat->ignored && $chat->avatar_path === null
+            && Cache::add("waha_avatar_attempted:{$chat->id}", true, now()->addHours(6))) {
+            SyncWahaChatAvatar::dispatch($chat->id);
         }
 
         return $chat;

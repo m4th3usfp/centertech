@@ -3,53 +3,60 @@
 @section('title', 'Peças')
 
 @section('content')
-<div class="mb-6 flex items-center gap-3">
-    {{-- Volta para onde a pessoa estava (sem recarregar) se veio de outra página do CRM; senão vai pro Painel. --}}
-    <a href="{{ route('painel.index') }}" id="backLink"
-        onclick="try { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { event.preventDefault(); history.back(); } } catch (e) {}"
-        class="text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">&larr; Voltar</a>
-    <h1 class="text-lg font-semibold dark:text-slate-100">🔧 Peças (Mix Atacado)</h1>
-</div>
+<x-page-header eyebrow="Consulta" title="Peças" subtitle="Tabela de preços Mix Atacado, por categoria, com busca rápida."
+    class="mb-7">
+    <x-slot name="actions">
+        {{-- Volta para onde a pessoa estava (sem recarregar) se veio de outra página do CRM; senão vai pro Painel. --}}
+        <a href="{{ route('painel.index') }}" id="backLink"
+            onclick="try { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { event.preventDefault(); history.back(); } } catch (e) {}"
+            class="btn btn-ghost btn-sm">&larr; Voltar</a>
+    </x-slot>
+</x-page-header>
 
 @if ($partsByCategory)
-    <div class="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <input type="search" id="partsSearchInput" placeholder="Buscar peça (ex: iphone 13)" autocomplete="off"
-            class="mb-3 w-full max-w-xs rounded-lg border border-slate-300 px-3 py-1.5 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500">
+    <div class="surface p-5 text-sm">
+        <div class="relative mb-4 w-full max-w-xs">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input type="search" id="partsSearchInput" placeholder="Buscar peça (ex: iphone 13)" autocomplete="off"
+                class="input pl-9">
+        </div>
 
-        <div id="partsSearchResults" class="hidden mb-2 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 text-xs dark:divide-slate-800 dark:border-slate-700"></div>
+        <div id="partsSearchResults" class="hidden mb-2 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line text-xs"></div>
 
         <details id="partsSummaryTable" open>
-            <summary class="cursor-pointer select-none text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">
+            <summary class="cursor-pointer select-none text-sm font-semibold text-muted transition-colors hover:text-fg">
                 Ver tabela de preços
             </summary>
 
-            <div class="mt-2 flex items-center justify-center gap-3">
+            <div class="mt-3 flex items-center justify-center gap-3">
                 <button type="button" id="partsPrevCategory" aria-label="Categoria anterior"
-                    class="flex h-7 w-16 items-center justify-center rounded-full border border-slate-300 text-base leading-none text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">‹</button>
-                <span id="partsCategoryLabel" class="min-w-[9rem] text-center text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"></span>
+                    class="btn btn-ghost btn-sm h-8 w-16 text-base leading-none">‹</button>
+                <span id="partsCategoryLabel" class="min-w-[10rem] text-center text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong"></span>
                 <button type="button" id="partsNextCategory" aria-label="Próxima categoria"
-                    class="flex h-7 w-16 items-center justify-center rounded-full border border-slate-300 text-base leading-none text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">›</button>
+                    class="btn btn-ghost btn-sm h-8 w-16 text-base leading-none">›</button>
             </div>
 
             @foreach ($partsByCategory as $categoria => $linhas)
-                <div class="parts-category-page {{ $loop->first ? '' : 'hidden' }} mt-2 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800" data-category="{{ $categoria }}">
-                    <table class="min-w-full text-xs">
-                        <thead class="bg-slate-50 text-left font-medium uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                <div class="parts-category-page {{ $loop->first ? '' : 'hidden' }} mt-3 overflow-hidden rounded-xl border border-line" data-category="{{ $categoria }}">
+                    <table class="rtable min-w-full text-xs">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-1">Marca</th>
-                                <th class="py-1 pl-6 pr-4 text-center sm:pl-[5.5rem]">Qtd</th>
-                                <th class="px-4 py-1 text-right">R$</th>
+                                <th>Marca</th>
+                                <th class="text-center">Qtd</th>
+                                <th class="text-right">R$</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
+                        <tbody>
                             @foreach ($linhas as $row)
-                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                                    <td class="px-4 py-1">
-                                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ $row['marca'] }}</span>
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-accent">{{ $row['marca'] }}</span>
                                     </td>
-                                    <td class="py-1 pl-6 pr-4 text-center text-slate-500 sm:pl-[5.5rem] dark:text-slate-400">{{ $row['qtd'] }}</td>
-                                    <td class="px-4 py-1 text-right font-medium text-slate-900 dark:text-slate-100">
-                                        R$ {{ number_format($row['min'], 2, ',', '.') }}@if ($row['min'] != $row['max']) <span class="text-slate-400 dark:text-slate-500">–</span> {{ number_format($row['max'], 2, ',', '.') }}@endif
+                                    <td class="text-center text-muted">{{ $row['qtd'] }}</td>
+                                    <td class="text-right font-semibold text-fg">
+                                        R$ {{ number_format($row['min'], 2, ',', '.') }}@if ($row['min'] != $row['max']) <span class="text-muted">–</span> {{ number_format($row['max'], 2, ',', '.') }}@endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -60,9 +67,14 @@
         </details>
     </div>
 @else
-    <p class="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-        Tabela de peças indisponível no momento.
-    </p>
+    <div class="surface flex flex-col items-center justify-center gap-3 border-dashed px-6 py-14 text-center">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-surface-2 text-muted">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 4.83 8.58a2 2 0 0 1 0-2.83l1.92-1.92a2 2 0 0 1 2.83 0l6.59 6.59m-4.75 4.75L11.42 15.17m0 0 4.75-4.75m-4.75 4.75 1.42 1.42a2 2 0 0 0 2.83 0l1.92-1.92a2 2 0 0 0 0-2.83L16.17 10.42" />
+            </svg>
+        </span>
+        <p class="text-sm text-muted">Tabela de peças indisponível no momento.</p>
+    </div>
 @endif
 
 <script>
@@ -88,7 +100,7 @@
 
             if (items.length === 0) {
                 const empty = document.createElement('div');
-                empty.className = 'px-3 py-2 text-slate-400 dark:text-slate-500';
+                empty.className = 'px-3 py-2 text-muted';
                 empty.textContent = 'Nada encontrado.';
                 resultsBox.appendChild(empty);
 
@@ -100,11 +112,11 @@
                 row.className = 'flex items-center justify-between gap-3 px-3 py-1.5';
 
                 const name = document.createElement('span');
-                name.className = 'text-slate-700 dark:text-slate-300';
+                name.className = 'text-fg/90';
                 name.textContent = item.nome;
 
                 const price = document.createElement('span');
-                price.className = 'whitespace-nowrap text-slate-500 dark:text-slate-400';
+                price.className = 'whitespace-nowrap font-semibold text-muted';
                 price.textContent = 'R$ ' + item.valor_venda.toFixed(2).replace('.', ',');
 
                 row.appendChild(name);

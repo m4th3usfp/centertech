@@ -70,16 +70,33 @@ class ResolveWahaChatPhoneTest extends TestCase
         $this->assertNull($chat->fresh()->phone);
     }
 
-    public function test_a_chat_that_already_has_a_phone_does_not_call_waha(): void
+    public function test_a_chat_that_already_has_a_phone_and_name_does_not_call_waha(): void
     {
         Http::fake();
 
         $chat = $this->lidChat('234982123540724@lid');
-        $chat->update(['phone' => '5534999990000']);
+        $chat->update(['phone' => '5534999990000', 'display_name' => 'Cliente']);
 
         (new ResolveWahaChatPhone($chat->id))->handle();
 
         Http::assertNothingSent();
+    }
+
+    public function test_backfills_the_pushname_when_the_chat_has_a_phone_but_no_name(): void
+    {
+        Http::fake([
+            self::BASE_URL.'/api/contacts*' => Http::response([
+                'id' => '553488395950@c.us',
+                'pushname' => 'Maria',
+            ]),
+        ]);
+
+        $chat = $this->lidChat('234982123540724@lid');
+        $chat->update(['phone' => '553488395950']);
+
+        (new ResolveWahaChatPhone($chat->id))->handle();
+
+        $this->assertSame('Maria', $chat->fresh()->display_name);
     }
 
     public function test_a_group_chat_never_calls_waha(): void

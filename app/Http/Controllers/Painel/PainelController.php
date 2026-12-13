@@ -82,7 +82,7 @@ class PainelController extends Controller
                 ->count(),
         ]);
 
-        $canDecide = (bool) $user->can_decide;
+        $canDecide = $user->canDecide();
 
         // Busca ao vivo (JS em index.blade.php): só troca a área de resultados, sem navegar
         // a página — mesmo padrão já usado em respond() pras ações de linha.
@@ -252,7 +252,7 @@ class PainelController extends Controller
                 'tab' => $this->tabFor($fresh),
                 'row' => view('painel.partials.lead-row', [
                     'lead' => $fresh,
-                    'canDecide' => (bool) $request->user()->can_decide,
+                    'canDecide' => $request->user()->canDecide(),
                 ])->render(),
             ]);
         }
@@ -282,7 +282,7 @@ class PainelController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->can_decide) {
+        if (! $user->canDecide()) {
             abort(Response::HTTP_FORBIDDEN, 'Você não tem permissão para decidir sobre leads.');
         }
 

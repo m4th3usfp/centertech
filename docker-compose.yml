@@ -112,7 +112,7 @@ services:
     # Dashboard em http://localhost:3003 com WAHA_TEST_DASHBOARD_* do .env. Nunca usar em produção.
     waha-test:
         profiles: ['waha-test']
-        image: 'devlikeapro/waha:2026.11.1'
+        image: 'devlikeapro/waha:latest'
         ports:
             - '127.0.0.1:${FORWARD_WAHA_PORT:-3003}:3000'
         environment:

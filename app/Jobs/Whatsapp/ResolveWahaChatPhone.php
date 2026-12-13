@@ -37,7 +37,13 @@ class ResolveWahaChatPhone implements ShouldQueue
     {
         $chat = WhatsappChat::find($this->whatsappChatId);
 
-        if ($chat === null || $chat->phone !== null || $chat->kind !== 'individual') {
+        if ($chat === null || $chat->kind !== 'individual') {
+            return;
+        }
+
+        $needsName = $chat->display_name === null || trim($chat->display_name) === '';
+
+        if ($chat->phone !== null && ! $needsName) {
             return;
         }
 
@@ -67,23 +73,33 @@ class ResolveWahaChatPhone implements ShouldQueue
                 return;
             }
 
-            $id = $response->json('id');
+            $payload = $response->json();
+            $id = is_array($payload) ? ($payload['id'] ?? null) : null;
+            $name = is_array($payload) ? trim((string) ($payload['pushname'] ?? $payload['name'] ?? '')) : '';
 
-            if (! is_string($id) || preg_match('/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net)$/', $id, $m) !== 1) {
-                Log::info("ResolveWahaChatPhone: resposta do WAHA sem telefone resolvido pro chat {$chat->id}.");
+            $updates = [];
+
+            if ($name !== '' && $needsName) {
+                $updates['display_name'] = $name;
+            }
+
+            if (is_string($id) && preg_match('/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net)$/', $id, $m) === 1) {
+                // Já vimos o WAHA devolver os mesmos dígitos do "@lid" formatados como se fossem
+                // "@c.us" quando não consegue resolver de verdade — isso não é um telefone real.
+                if ($m[1] === $chat->chat_key) {
+                    Log::info("ResolveWahaChatPhone: WAHA devolveu os mesmos dígitos do lid pro chat {$chat->id}, ignorando o telefone (não é de verdade).");
+                } else {
+                    $updates['phone'] = $m[1];
+                }
+            }
+
+            if ($updates === []) {
+                Log::info("ResolveWahaChatPhone: resposta do WAHA sem telefone/name resolvido pro chat {$chat->id}.");
 
                 return;
             }
 
-            // Já vimos o WAHA devolver os mesmos dígitos do "@lid" formatados como se fossem
-            // "@c.us" quando não consegue resolver de verdade — isso não é um telefone real.
-            if ($m[1] === $chat->chat_key) {
-                Log::info("ResolveWahaChatPhone: WAHA devolveu os mesmos dígitos do lid pro chat {$chat->id}, ignorando (não é telefone de verdade).");
-
-                return;
-            }
-
-            $chat->update(['phone' => $m[1]]);
+            $chat->update($updates);
         } catch (Throwable $e) {
             Log::warning("ResolveWahaChatPhone: erro resolvendo o chat {$chat->id}: {$e->getMessage()}");
         }

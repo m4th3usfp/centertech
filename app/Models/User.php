@@ -23,6 +23,15 @@ class User extends Authenticatable
         return $this->role === 'seller';
     }
 
+    /**
+     * Dono/master sempre pode decidir (aprovar, separar, marcar vendido/perdido),
+     * independente do toggle por pessoa. O toggle continua valendo pros demais papéis.
+     */
+    public function canDecide(): bool
+    {
+        return $this->role === 'owner' || (bool) $this->can_decide;
+    }
+
     protected $hidden = [
         'password',
         'remember_token',

@@ -1,21 +1,27 @@
 @if ($leads->isEmpty())
-    <p class="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-        Nenhum lead nesta aba ainda.
-    </p>
+    <div class="surface flex flex-col items-center justify-center gap-3 border-dashed px-6 py-14 text-center">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-surface-2 text-muted">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
+            </svg>
+        </span>
+        <p class="text-sm text-muted">Nenhum lead nesta aba ainda.</p>
+    </div>
 @else
-    <div class="rtable-wrap overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <table class="rtable min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-            <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+    <div class="rtable-wrap overflow-x-auto">
+        <table class="rtable min-w-full">
+            <thead>
                 <tr>
-                    <th class="px-4 py-1.5">Cliente</th>
-                    <th class="px-4 py-1.5">Loja</th>
-                    <th class="whitespace-nowrap px-4 py-1.5">Produto / Orçamento</th>
-                    <th class="px-4 py-1.5">Data</th>
-                    <th class="px-4 py-1.5">Sugestão de reabordagem</th>
-                    <th class="px-4 py-1.5"><div class="ml-auto text-center" style="width: 5.1rem">Ações</div></th>
+                    <th>Cliente</th>
+                    <th>Loja</th>
+                    <th>Produto / Orçamento</th>
+                    <th>Data</th>
+                    <th>Sugestão de reabordagem</th>
+                    <th><div class="ml-auto text-center" style="width: 7rem">Ações</div></th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody>
                 @foreach ($leads as $lead)
                     @include('painel.partials.lead-row', ['lead' => $lead, 'canDecide' => $canDecide])
                 @endforeach

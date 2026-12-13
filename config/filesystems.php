@@ -36,6 +36,13 @@ return [
             'serve' => true,
             'throw' => false,
             'report' => false,
+            // A fila roda como root e o web como sail/www-data: sem isto os
+            // diretórios criados pela fila ficam 0700 e o servidor web não
+            // consegue ler avatar/mídia (exists() vira false -> 404).
+            'permissions' => [
+                'file' => ['public' => 0644, 'private' => 0644],
+                'dir' => ['public' => 0755, 'private' => 0755],
+            ],
         ],
 
         'public' => [

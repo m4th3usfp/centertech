@@ -108,6 +108,24 @@ services:
             test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
             retries: 5
             timeout: 5s
+    # WAHA de teste local (perfil):  docker compose --profile waha-test up -d waha-test
+    # Dashboard em http://localhost:3003 com WAHA_TEST_DASHBOARD_* do .env. Nunca usar em produção.
+    waha-test:
+        profiles: ['waha-test']
+        image: 'devlikeapro/waha:2026.11.1'
+        ports:
+            - '127.0.0.1:${FORWARD_WAHA_PORT:-3003}:3000'
+        environment:
+            WAHA_API_KEY: '${WAHA_CENTER_API_KEY:-}'
+            WAHA_DASHBOARD_USERNAME: '${WAHA_TEST_DASHBOARD_USERNAME:-admin}'
+            WAHA_DASHBOARD_PASSWORD: '${WAHA_TEST_DASHBOARD_PASSWORD:-admin}'
+            WHATSAPP_HOOK_URL: '${WAHA_TEST_WEBHOOK_URL:-http://laravel.test/api/whatsapp/waha/center}'
+            WHATSAPP_HOOK_HMAC_KEY: '${WAHA_WEBHOOK_HMAC_KEY:-}'
+            WHATSAPP_HOOK_EVENTS: 'message,message.any,session.status'
+        volumes:
+            - 'waha-test-sessions:/app/.sessions'
+        networks:
+            - sail
 networks:
     sail:
         driver: bridge
@@ -115,4 +133,6 @@ volumes:
     sail-pgsql:
         driver: local
     sail-mariadb:
+        driver: local
+    waha-test-sessions:
         driver: local

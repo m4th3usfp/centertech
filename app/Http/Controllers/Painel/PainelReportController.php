@@ -56,7 +56,7 @@ class PainelReportController extends Controller
             'enviadas' => $group->where('direction', 'out')->count(),
         ])->sortKeys();
 
-        $canDecide = (bool) $user->can_decide;
+        $canDecide = $user->canDecide();
 
         // Conversa pode já ter virado lead (StalledConversationDetector) mesmo sem o
         // relatório ter sido gerado antes — busca pra poder mostrar os mesmos botões de
@@ -208,7 +208,7 @@ class PainelReportController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->can_decide) {
+        if (! $user->canDecide()) {
             abort(Response::HTTP_FORBIDDEN, 'Você não tem permissão para decidir sobre leads.');
         }
 

@@ -14,7 +14,7 @@ class WahaResolvePhonesCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_only_dispatches_for_lid_chats_still_missing_a_phone(): void
+    public function test_dispatches_for_lid_chats_missing_phone_or_name(): void
     {
         Queue::fake([ResolveWahaChatPhone::class]);
 
@@ -25,9 +25,14 @@ class WahaResolvePhonesCommandTest extends TestCase
             'whatsapp_account_id' => $account->id, 'chat_key' => '234982123540724@lid',
             'jid' => '234982123540724@lid', 'kind' => 'individual',
         ]);
-        $alreadyResolved = WhatsappChat::create([
+        $nameOnly = WhatsappChat::create([
             'whatsapp_account_id' => $account->id, 'chat_key' => '169346433327189@lid',
             'jid' => '169346433327189@lid', 'kind' => 'individual', 'phone' => '5534999990000',
+        ]);
+        $alreadyResolved = WhatsappChat::create([
+            'whatsapp_account_id' => $account->id, 'chat_key' => '169346433327190@lid',
+            'jid' => '169346433327190@lid', 'kind' => 'individual',
+            'phone' => '5534999991111', 'display_name' => 'Cliente',
         ]);
         $normalPhone = WhatsappChat::create([
             'whatsapp_account_id' => $account->id, 'chat_key' => '5534999991111@c.us',
@@ -40,9 +45,12 @@ class WahaResolvePhonesCommandTest extends TestCase
 
         $this->artisan('whatsapp:waha:resolve-phones')->assertSuccessful();
 
-        Queue::assertPushed(ResolveWahaChatPhone::class, 1);
+        Queue::assertPushed(ResolveWahaChatPhone::class, 2);
         Queue::assertPushed(function (ResolveWahaChatPhone $job) use ($stuck) {
             return (fn () => $this->whatsappChatId)->call($job) === $stuck->id;
+        });
+        Queue::assertPushed(function (ResolveWahaChatPhone $job) use ($nameOnly) {
+            return (fn () => $this->whatsappChatId)->call($job) === $nameOnly->id;
         });
     }
 }

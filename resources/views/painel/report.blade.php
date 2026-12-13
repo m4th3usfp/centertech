@@ -3,33 +3,37 @@
 @section('title', 'Relatório do dia')
 
 @section('content')
-<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-3">
+<x-page-header eyebrow="Relatório" title="Relatório do dia"
+    subtitle="Todas as conversas de {{ $date->format('d/m/Y') }}, com prioridade e histórico completo por contato."
+    class="mb-7">
+    <x-slot name="actions">
         {{-- Volta para onde a pessoa estava (sem recarregar) se veio de outra página do CRM; senão vai pro Painel. --}}
         <a href="{{ route('painel.index') }}" id="backLink"
             onclick="try { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { event.preventDefault(); history.back(); } } catch (e) {}"
-            class="text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">&larr; Voltar</a>
-        <h1 class="text-lg font-semibold dark:text-slate-100">Relatório — {{ $date->format('d/m/Y') }}</h1>
-    </div>
+            class="btn btn-ghost btn-sm">&larr; Voltar</a>
+    </x-slot>
+</x-page-header>
 
-    <form method="GET" class="flex w-full flex-wrap items-center gap-2 text-sm md:w-auto">
+<form method="GET" class="surface mb-6 flex w-full flex-wrap items-center gap-2 p-3 text-sm">
+    <div class="relative w-full sm:w-72">
+        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+        </svg>
         <input type="search" name="search" id="reportSearchInput" value="{{ $search }}" placeholder="Nome, telefone ou mensagem"
-            class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-base dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500 md:w-64 md:text-sm" autocomplete="off">
-        <input type="date" name="date" value="{{ $date->format('Y-m-d') }}" onchange="this.form.submit()"
-            class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-        @if ($stores->isNotEmpty())
-            <select name="store" onchange="this.form.submit()"
-                class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                <option value="">Todas as lojas</option>
-                @foreach ($stores as $store)
-                    <option value="{{ $store->id }}" @selected((string) $selectedStore === (string) $store->id)>{{ $store->code }}</option>
-                @endforeach
-            </select>
-        @endif
-    </form>
-</div>
+            class="input pl-9" autocomplete="off">
+    </div>
+    <input type="date" name="date" value="{{ $date->format('Y-m-d') }}" onchange="this.form.submit()" class="input w-auto">
+    @if ($stores->isNotEmpty())
+        <select name="store" onchange="this.form.submit()" class="select w-auto">
+            <option value="">Todas as lojas</option>
+            @foreach ($stores as $store)
+                <option value="{{ $store->id }}" @selected((string) $selectedStore === (string) $store->id)>{{ $store->code }}</option>
+            @endforeach
+        </select>
+    @endif
+</form>
 
-<div id="reportResults">
+<div id="reportResults" class="animate-fade">
     @include('painel.partials.report-results', [
         'search' => $search, 'date' => $date, 'summary' => $summary,
         'messages' => $messages, 'conversations' => $conversations,
@@ -37,22 +41,23 @@
     ])
 </div>
 
-<div class="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Ações no período</h2>
+<div class="surface mt-6 p-5">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <span class="eyebrow">Resumo</span>
+            <h2 class="display-title mt-1 text-2xl">Ações no período</h2>
+        </div>
         <div class="flex flex-wrap items-center gap-2 text-sm">
-            <label class="text-slate-500 dark:text-slate-400">De
-                <input type="date" id="actionsFrom" value="{{ $chartDefaultFrom }}"
-                    class="ml-1 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+            <label class="flex items-center gap-1.5 text-muted">De
+                <input type="date" id="actionsFrom" value="{{ $chartDefaultFrom }}" class="input w-auto">
             </label>
-            <label class="text-slate-500 dark:text-slate-400">até
-                <input type="date" id="actionsTo" value="{{ $chartDefaultTo }}"
-                    class="ml-1 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+            <label class="flex items-center gap-1.5 text-muted">até
+                <input type="date" id="actionsTo" value="{{ $chartDefaultTo }}" class="input w-auto">
             </label>
         </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-6">
+    <div class="flex flex-wrap items-center gap-8">
         <div class="mx-auto h-56 w-56 flex-shrink-0 sm:mx-0">
             <canvas id="actionsDonutChart"></canvas>
         </div>
@@ -118,7 +123,7 @@
         const toInput = document.getElementById('actionsTo');
         const legend = document.getElementById('actionsLegend');
         const storeSelect = document.querySelector('select[name="store"]');
-        const colors = ['#94a3b8', '#10b981', '#ef4444', '#8b5cf6'];
+        const colors = ['#d9b356', '#34b07d', '#d9695f', '#4aa3ad'];
         let chart = null;
 
         function load() {
@@ -157,9 +162,9 @@
 
                         return '<li class="flex items-center gap-2">'
                             + '<span class="h-2.5 w-2.5 rounded-full" style="background:' + colors[i] + '"></span>'
-                            + '<span class="text-slate-700 dark:text-slate-300">' + label + '</span>'
-                            + '<span class="ml-auto font-medium text-slate-900 dark:text-slate-100">' + count + '</span>'
-                            + '<span class="w-14 text-right text-slate-400 dark:text-slate-500">(' + pct + '%)</span>'
+                            + '<span class="text-fg/80">' + label + '</span>'
+                            + '<span class="ml-auto font-semibold text-fg">' + count + '</span>'
+                            + '<span class="w-14 text-right text-muted">(' + pct + '%)</span>'
                             + '</li>';
                     }).join('');
                 });

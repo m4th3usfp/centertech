@@ -1,8 +1,8 @@
 @php
     $statusBadge = [
-        'open' => 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-        'won' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-        'lost' => 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+        'open' => 'badge-warm',
+        'won' => 'badge-go',
+        'lost' => 'badge-cool',
     ];
     $statusLabel = [
         'open' => 'Em aberto',
@@ -21,52 +21,52 @@
     $priorityLabel = $priorityScore === null ? null : $priorityScorer->label($priorityScore);
     $priorityReason = $priorityScore === null ? null : $priorityScorer->reason($lead);
     $priorityBadge = [
-        'Alta' => 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-        'Média' => 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-        'Baixa' => 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+        'Alta' => 'badge-hot',
+        'Média' => 'badge-warm',
+        'Baixa' => 'badge-cool',
     ];
     $priorityIcon = ['Alta' => '🔥', 'Média' => '🟡', 'Baixa' => '⚪'];
 
     $categoryLabel = ['celular' => '📱 Celular', 'peca' => '🔧 Peça'];
 @endphp
 <tr class="align-top lead-row" data-lead-row="{{ $lead->id }}">
-    <td class="px-4 py-3">
-        <div class="font-medium text-slate-900 dark:text-slate-100">{{ $lead->customer->name ?: '(sem nome)' }}</div>
-        <div class="text-slate-500 dark:text-slate-400">{{ $lead->customer->phone }}</div>
+    <td class="px-4 py-3.5">
+        <div class="font-semibold text-fg">{{ $lead->customer->name ?: '(sem nome)' }}</div>
+        <div class="mt-0.5 text-xs text-muted">{{ $lead->customer->phone }}</div>
     </td>
-    <td class="px-4 py-3">
-        <div class="font-medium text-slate-900 dark:text-slate-100">{{ $lead->store->code }}</div>
-        <span class="mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ $statusBadge[$lead->status] }}">
+    <td class="px-4 py-3.5">
+        <div class="font-semibold text-fg">{{ $lead->store->code }}</div>
+        <span class="badge mt-1 {{ $statusBadge[$lead->status] }}">
             {{ $statusLabel[$lead->status] ?? $lead->status }}
         </span>
     </td>
-    <td class="px-4 py-3" data-label="Produto / Orçamento">
-        <div class="dark:text-slate-100">{{ $lead->product_interest ?: '—' }}</div>
+    <td class="px-4 py-3.5" data-label="Produto / Orçamento">
+        <div class="text-fg">{{ $lead->product_interest ?: '—' }}</div>
         @if ($lead->quoted_amount)
-            <div class="text-slate-500 dark:text-slate-400">R$ {{ number_format($lead->quoted_amount, 2, ',', '.') }}</div>
+            <div class="text-xs text-muted">R$ {{ number_format($lead->quoted_amount, 2, ',', '.') }}</div>
         @endif
         @if ($canDecide)
-            <form method="POST" action="{{ route('painel.leads.category', $lead) }}" class="js-row-action mt-1">
+            <form method="POST" action="{{ route('painel.leads.category', $lead) }}" class="js-row-action mt-1.5">
                 @csrf
                 <select name="category" onchange="this.form.requestSubmit()"
                     data-tooltip="Corrige manualmente o filtro Celular/Peças, caso a classificação automática tenha errado."
-                    class="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    class="select w-auto rounded-full px-2.5 py-0.5 text-xs">
                     <option value="" @selected(! $lead->product_category)>— sem categoria</option>
                     <option value="celular" @selected($lead->product_category === 'celular')>📱 Celular</option>
                     <option value="peca" @selected($lead->product_category === 'peca')>🔧 Peça</option>
                 </select>
             </form>
         @elseif ($lead->product_category)
-            <span class="mt-1 inline-block text-xs text-slate-500 dark:text-slate-400">{{ $categoryLabel[$lead->product_category] }}</span>
+            <span class="mt-1 inline-block text-xs text-muted">{{ $categoryLabel[$lead->product_category] }}</span>
         @endif
     </td>
-    <td class="px-4 py-3 text-slate-500 dark:text-slate-400" data-label="Data">
+    <td class="whitespace-nowrap px-4 py-3.5 text-muted" data-label="Data">
         {{ $lead->last_contact_at?->format('d/m H:i') ?? '—' }}
     </td>
-    <td class="px-4 py-3" data-label="Sugestão de reabordagem">
-        <div class="mb-1 flex items-center gap-1.5">
+    <td class="px-4 py-3.5" data-label="Sugestão de reabordagem">
+        <div class="mb-1.5 flex flex-wrap items-center gap-1.5">
             @if ($priorityLabel)
-                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ $priorityBadge[$priorityLabel] }}"
+                <span class="badge {{ $priorityBadge[$priorityLabel] }}"
                     @if ($priorityReason) data-tooltip="{{ $priorityReason }}" @endif>
                     {{ $priorityIcon[$priorityLabel] }} {{ $priorityLabel }}
                 </span>
@@ -74,33 +74,33 @@
             @if ($lead->chat)
                 <a href="{{ route('painel.report', ['date' => optional($lead->last_contact_at)->format('Y-m-d'), 'store' => $lead->store_id, 'search' => $lead->chat->phone ?? $lead->customer->phone]) }}"
                     data-tooltip="Abre essa conversa no Relatório do dia, na data do último contato."
-                    class="inline-flex items-center rounded-full border border-slate-300 px-2 py-0.5 text-xs text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800">
+                    class="badge badge-info transition-colors hover:bg-info/20">
                     Visualizar
                 </a>
             @endif
         </div>
         @if ($followup)
-            <div class="mb-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div class="mb-1 text-xs font-semibold text-muted">
                 {{ $reasonLabel[$followup->reason] ?? $followup->reason }} · {{ $followup->status }}
             </div>
             @if ($followup->suggested_message)
-                <p class="max-w-xs max-md:max-w-none text-slate-700 dark:text-slate-300">{{ $followup->suggested_message }}</p>
+                <p class="max-w-xs text-sm text-fg/90 max-md:max-w-none">{{ $followup->suggested_message }}</p>
             @else
                 @php /* Com a lista pré-carregada (PainelController) a última mensagem do cliente já está na memória; senão busca. */ $lastCustomerMessage = $lead->relationLoaded('recentInbound') ? $lead->getRelation('recentInbound')->first() : $lead->chat?->messages()->where('direction', 'in')->latest('sent_at')->first(); @endphp
                 @if ($lastCustomerMessage)
-                    <p class="max-w-xs max-md:max-w-none text-slate-700 dark:text-slate-300">
-                        <span class="text-slate-400 dark:text-slate-500">{{ $lastCustomerMessage->sent_at->format('d/m H:i') }} ·</span>
+                    <p class="max-w-xs text-sm text-fg/90 max-md:max-w-none">
+                        <span class="text-muted">{{ $lastCustomerMessage->sent_at->format('d/m H:i') }} ·</span>
                         {{ $lastCustomerMessage->body !== '' ? $lastCustomerMessage->body : '('.$lastCustomerMessage->type.', sem texto)' }}
                     </p>
                 @else
-                    <p class="max-w-xs max-md:max-w-none italic text-slate-400 dark:text-slate-500">Sem mensagem do cliente ainda.</p>
+                    <p class="max-w-xs text-sm italic text-muted max-md:max-w-none">Sem mensagem do cliente ainda.</p>
                 @endif
             @endif
         @else
-            <span class="text-slate-400 dark:text-slate-500">—</span>
+            <span class="text-muted">—</span>
         @endif
     </td>
-    <td class="px-4 py-3">
+    <td class="px-4 py-3.5">
         @include('painel.partials.lead-actions', ['lead' => $lead, 'canDecide' => $canDecide, 'ajax' => true])
     </td>
 </tr>

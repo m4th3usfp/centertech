@@ -1,15 +1,17 @@
 {{-- Pop-up "Novos clientes de boleto": consulta a cada 60 s e guarda o último id visto neste navegador. --}}
 <div id="boletoAlert" role="alert"
-    class="fixed bottom-4 right-4 z-50 hidden w-[calc(100%-2rem)] max-w-sm rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 shadow-lg dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+    class="surface fixed bottom-4 right-4 z-50 hidden w-[calc(100%-2rem)] max-w-sm border-accent/40 p-4 text-sm text-fg">
     <div class="flex items-start justify-between gap-3">
         <div>
-            <p class="font-semibold">🧾 Novos clientes de boleto</p>
-            <p id="boletoAlertText" class="mt-1"></p>
+            <p class="flex items-center gap-2 font-semibold text-accent-strong">
+                <span aria-hidden="true">🧾</span> Novos clientes de boleto
+            </p>
+            <p id="boletoAlertText" class="mt-1 text-muted"></p>
             <a id="boletoAlertLink" href="{{ route('painel.boletos') }}"
-                class="mt-2 inline-block font-semibold underline underline-offset-2">Ver clientes de boleto</a>
+                class="mt-2 inline-block font-semibold text-accent-strong underline decoration-accent/50 underline-offset-2 transition-colors hover:decoration-accent">Ver clientes de boleto</a>
         </div>
         <button type="button" id="boletoAlertClose" aria-label="Fechar aviso"
-            class="rounded p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900">&times;</button>
+            class="btn btn-ghost h-7 w-7 p-0 text-base leading-none">&times;</button>
     </div>
 </div>
 
@@ -36,6 +38,13 @@
             box.classList.add('hidden');
         }
 
+        function reveal() {
+            box.classList.remove('hidden');
+            box.classList.remove('animate-slide-up');
+            void box.offsetWidth;
+            box.classList.add('animate-slide-up');
+        }
+
         document.getElementById('boletoAlertClose')?.addEventListener('click', dismiss);
         // Clicar no link também conta como visto (a própria página grava o id ao abrir).
         document.getElementById('boletoAlertLink')?.addEventListener('click', function () {
@@ -59,7 +68,7 @@
                     pendingLatest = data.latest_id;
                     text.textContent = data.clients + (data.clients === 1 ? ' cliente falou' : ' clientes falaram')
                         + ' de boleto (' + data.count + (data.count === 1 ? ' mensagem nova).' : ' mensagens novas).');
-                    box.classList.remove('hidden');
+                    reveal();
                 }
             } catch (e) { /* sem rede ou erro: tenta de novo no próximo ciclo */ }
         }

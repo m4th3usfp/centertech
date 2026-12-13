@@ -29,6 +29,12 @@ class UserDecidePermission extends Command
             return self::FAILURE;
         }
 
+        if ($user->role === 'owner') {
+            $this->components->warn("{$user->name} é owner/master: já tem acesso total e sempre pode decidir.");
+
+            return self::SUCCESS;
+        }
+
         $user->update(['can_decide' => $state === 'on']);
 
         $this->components->info("{$user->name} ".($state === 'on' ? 'agora pode' : 'não pode mais').' decidir leads no painel.');

@@ -19,3 +19,7 @@ Schedule::command('whatsapp:leads:detect')->saturdays()->at('12:00')->withoutOve
 // Confere se as sessões do WAHA caíram. 1ª vez: tenta reconectar sozinho. Continua caída:
 // manda WhatsApp de verdade pro Caio via a outra loja, e alimenta o aviso no painel.
 Schedule::command('whatsapp:waha:health-check')->everyFiveMinutes()->withoutOverlapping();
+
+// Lê posts, comentários, curtidas e métricas agregadas do Instagram das lojas (quando configurado).
+// Só alimenta a fila de sugestões; nenhuma mensagem é enviada ou respondida automaticamente.
+Schedule::command('instagram:sync')->everyTenMinutes()->withoutOverlapping();

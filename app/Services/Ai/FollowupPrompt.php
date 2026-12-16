@@ -75,7 +75,7 @@ TXT;
     }
 
     /** Tira do texto o que identifica o cliente: e-mail e números longos (telefone, CPF, CNPJ, cartão). Preço (R$) fica. */
-    private function mask(string $text): string
+    public function mask(string $text): string
     {
         $text = preg_replace('/[\w.+-]+@[\w-]+(\.[\w-]+)+/u', '[e-mail omitido]', $text) ?? $text;
 
@@ -86,7 +86,7 @@ TXT;
         ) ?? $text;
     }
 
-    private function firstName(string $name): string
+    public function firstName(string $name): string
     {
         $name = trim($name);
 

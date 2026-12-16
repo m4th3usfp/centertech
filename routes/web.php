@@ -3,6 +3,8 @@
 use App\Http\Controllers\Atendimento\AtendimentoController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Painel\BoletoController;
+use App\Http\Controllers\Painel\InstagramController;
+use App\Http\Controllers\Painel\OfferController;
 use App\Http\Controllers\Painel\PainelController;
 use App\Http\Controllers\Painel\PainelReportController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +33,20 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/painel', [PainelController::class, 'index'])->name('painel.index');
 
+    Route::get('/painel/ofertas', [OfferController::class, 'index'])->name('painel.ofertas');
+    Route::post('/painel/ofertas', [OfferController::class, 'store'])->name('painel.ofertas.store');
+    Route::post('/painel/ofertas/{offer}/preco', [OfferController::class, 'price'])->name('painel.ofertas.price');
+    Route::post('/painel/ofertas/{offer}/confirmar', [OfferController::class, 'confirm'])->name('painel.ofertas.confirm');
+    Route::post('/painel/ofertas/{offer}/pausar', [OfferController::class, 'pause'])->name('painel.ofertas.pause');
+
+    Route::get('/painel/instagram', [InstagramController::class, 'index'])->name('painel.instagram');
+    Route::post('/painel/instagram', [InstagramController::class, 'store'])->name('painel.instagram.store');
+    Route::post('/painel/instagram/sincronizar', [InstagramController::class, 'sync'])->name('painel.instagram.sync');
+    Route::post('/painel/instagram/{interest}/ajustar', [InstagramController::class, 'update'])->name('painel.instagram.update');
+    Route::post('/painel/instagram/{interest}/sugerir', [InstagramController::class, 'suggest'])->name('painel.instagram.suggest');
+    Route::post('/painel/instagram/{interest}/aprovar', [InstagramController::class, 'approve'])->name('painel.instagram.approve');
+    Route::post('/painel/instagram/{interest}/enviada', [InstagramController::class, 'sent'])->name('painel.instagram.sent');
+    Route::post('/painel/instagram/{interest}/descartar', [InstagramController::class, 'dismiss'])->name('painel.instagram.dismiss');
     Route::get('/painel/pecas', [PainelController::class, 'parts'])->name('painel.parts.index');
     Route::get('/painel/pecas/busca', [PainelController::class, 'partsSearch'])->name('painel.parts.search');
     Route::post('/painel/followups/{followup}/approve', [PainelController::class, 'approveFollowup'])->name('painel.followups.approve');

@@ -25,6 +25,10 @@
         🔧 Preços
     </a>
 
+    <a href="{{ route('painel.instagram') }}" class="btn btn-ghost btn-sm">
+        📸 Instagram
+    </a>
+
     @if ($stores->isNotEmpty())
         <form method="GET" class="text-sm">
             <input type="hidden" name="tab" value="{{ $tab }}">

@@ -11,6 +11,7 @@ use App\Models\WhatsappChat;
 use App\Models\WhatsappGroupMessage;
 use App\Models\WhatsappMedia;
 use App\Models\WhatsappMessage;
+use App\Services\Instagram\LinkCodeService;
 use App\Services\Whatsapp\StickerLibrary;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -105,6 +106,11 @@ class MessageRecorder
 
             if ($message->media !== null) {
                 $this->recordMedia($account, $stored, $message->media, $sentAt);
+            }
+
+            // Código do link do Instagram (ex.: GN-8K4P2) na primeira mensagem: liga a conversa ao interessado.
+            if (! $message->fromMe && ! $isGroup) {
+                app(LinkCodeService::class)->linkFromMessage($account, $chat, $stored->body);
             }
 
             // A inbox mostra todos os grupos; a tabela derivada continua só com o que interessa

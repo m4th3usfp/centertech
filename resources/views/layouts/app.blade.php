@@ -18,7 +18,7 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased @yield('body-class')">
     <div class="app-bg" aria-hidden="true"></div>
 
     @auth

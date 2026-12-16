@@ -81,6 +81,13 @@ return [
                 'api_key' => env('WAHA_GENIUS_API_KEY'),
                 'session' => env('WAHA_GENIUS_SESSION', 'GENIUS'),
             ],
+            // Conta de teste local: WAHA separado no proprio host (perfil waha-test),
+            // com o numero pessoal. Nao mexe em center/genius.
+            'matheus' => [
+                'base_url' => env('WAHA_MATHEUS_BASE_URL', 'http://host.docker.internal:3003'),
+                'api_key' => env('WAHA_MATHEUS_API_KEY'),
+                'session' => env('WAHA_MATHEUS_SESSION', 'MATHEUS'),
+            ],
         ],
     ],
 

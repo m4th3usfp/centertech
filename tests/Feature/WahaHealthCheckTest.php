@@ -19,11 +19,10 @@ class WahaHealthCheckTest extends TestCase
 
         config([
             'whatsapp.waha.alert_phones' => ['5534900000000', '5519900000001'],
-            'whatsapp.waha.accounts.center' => [
-                'base_url' => 'http://center.local', 'api_key' => 'key-center', 'session' => 'CENTER',
-            ],
-            'whatsapp.waha.accounts.genius' => [
-                'base_url' => 'http://genius.local', 'api_key' => 'key-genius', 'session' => 'GENIUS',
+            // Lista inteira: contas locais de teste da máquina não entram neste teste.
+            'whatsapp.waha.accounts' => [
+                'center' => ['base_url' => 'http://center.local', 'api_key' => 'key-center', 'session' => 'CENTER'],
+                'genius' => ['base_url' => 'http://genius.local', 'api_key' => 'key-genius', 'session' => 'GENIUS'],
             ],
         ]);
     }

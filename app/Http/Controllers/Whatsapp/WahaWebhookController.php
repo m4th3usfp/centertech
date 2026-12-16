@@ -19,6 +19,8 @@ class WahaWebhookController extends Controller
     private const ACCOUNT_LABEL = [
         'center' => 'WhatsApp CENTER',
         'genius' => 'WhatsApp GENIUS',
+        // Conta de teste local (WAHA separado, numero pessoal do Matheus).
+        'matheus' => 'WhatsApp MATHEUS',
     ];
 
     public function receive(Request $request, string $store): Response

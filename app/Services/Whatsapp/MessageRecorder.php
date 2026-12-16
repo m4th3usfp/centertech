@@ -11,6 +11,7 @@ use App\Models\WhatsappChat;
 use App\Models\WhatsappGroupMessage;
 use App\Models\WhatsappMedia;
 use App\Models\WhatsappMessage;
+use App\Services\Whatsapp\StickerLibrary;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -264,6 +265,10 @@ class MessageRecorder
         // verdade. Sem link (ex.: Cloud API, que só dá um id de mídia), fica pendente mesmo.
         if ($stored->download_status === 'pending' && $media->sourceUrl !== null) {
             DownloadWahaMedia::dispatch($stored->id);
+        }
+
+        if ($stored->download_status === 'done' && $stored->kind === 'sticker') {
+            app(StickerLibrary::class)->rememberFromMedia($stored);
         }
 
         // Sem arquivo ainda, quem baixa a mídia (e depois transcreve) é avisado pelo evento "pending".

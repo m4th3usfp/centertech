@@ -232,10 +232,14 @@ class WahaChatSync
 
     private function chats(string $baseUrl, string $apiKey, string $session): array
     {
+        // Sem `limit` o WAHA devolve só as 20 conversas mais recentes; o sync precisa de
+        // todas (o comando promete "todas as conversas"). 1000 cobre o histórico normal.
         $response = $this->request(
             fn () => Http::withHeaders(['X-Api-Key' => $apiKey])
                 ->timeout(30)
-                ->get(rtrim($baseUrl, '/')."/api/{$session}/chats"),
+                ->get(rtrim($baseUrl, '/')."/api/{$session}/chats", [
+                    'limit' => 1000,
+                ]),
             'listar conversas',
         );
 

@@ -7,6 +7,8 @@ use App\Models\Store;
 use App\Models\WhatsappChat;
 use App\Models\WhatsappMedia;
 use App\Models\WhatsappMessage;
+use App\Models\WhatsappSticker;
+use App\Services\Whatsapp\StickerLibrary;
 use App\Services\Whatsapp\WahaSender;
 use App\Support\WhatsappText;
 use Illuminate\Database\Eloquent\Builder;
@@ -215,6 +217,171 @@ class AtendimentoController extends Controller
             'message' => $payload,
             'messages' => [$payload],
             'latestMessageId' => (int) ($chat->messages()->max('id') ?? $message->id),
+        ]);
+    }
+
+    public function stickers(Request $request, WhatsappChat $chat): JsonResponse
+    {
+        $this->authorizeChat($request, $chat);
+        $chat->loadMissing('account');
+
+        app(StickerLibrary::class)->rememberExisting($chat->account);
+
+        $stickers = WhatsappSticker::query()
+            ->where('whatsapp_account_id', $chat->whatsapp_account_id)
+            ->orderByRaw('last_used_at is null')
+            ->orderByDesc('last_used_at')
+            ->orderByDesc('id')
+            ->limit(120)
+            ->get();
+
+        return response()->json([
+            'stickers' => $stickers->map(fn (WhatsappSticker $sticker) => [
+                'id' => $sticker->id,
+                'url' => route('atendimento.stickers.image', $sticker),
+            ])->values(),
+        ]);
+    }
+
+    public function sendSticker(Request $request, WhatsappChat $chat, WahaSender $sender): JsonResponse
+    {
+        $this->authorizeChat($request, $chat);
+        $chat->loadMissing('account.store');
+
+        $validated = $request->validate([
+            'sticker_id' => ['nullable', 'integer', 'required_without:image'],
+            'image' => ['nullable', 'file', 'max:8192', 'required_without:sticker_id'],
+        ]);
+
+        if ($request->hasFile('image')) {
+            $sticker = app(StickerLibrary::class)->importImage($chat->account, $request->file('image'));
+
+            return response()->json([
+                'imported' => true,
+                'sticker' => [
+                    'id' => $sticker->id,
+                    'url' => route('atendimento.stickers.image', $sticker),
+                ],
+            ], Response::HTTP_CREATED);
+        }
+
+        $sticker = WhatsappSticker::query()
+            ->whereKey((int) $validated['sticker_id'])
+            ->where('whatsapp_account_id', $chat->whatsapp_account_id)
+            ->first();
+
+        if ($sticker === null) {
+            return response()->json(['message' => 'Figurinha não encontrada nesta conta.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $disk = $sticker->storage_disk ?: config('filesystems.default');
+
+        try {
+            $filesystem = Storage::disk($disk);
+        } catch (\Throwable) {
+            return response()->json(['message' => 'Não consegui abrir a figurinha no servidor.'], Response::HTTP_NOT_FOUND);
+        }
+
+        if (! $filesystem->exists($sticker->storage_path)) {
+            return response()->json(['message' => 'O arquivo da figurinha não está mais disponível.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $result = $sender->sendSticker(
+            $chat,
+            base64_encode((string) $filesystem->get($sticker->storage_path)),
+            $sticker->filename ?: 'figurinha.webp',
+        );
+
+        if (! $result['ok']) {
+            return response()->json(
+                ['message' => 'Não foi possível enviar a figurinha pelo WhatsApp. Confira a sessão e tente de novo.'],
+                Response::HTTP_BAD_GATEWAY,
+            );
+        }
+
+        $message = DB::transaction(function () use ($chat, $sticker, $result, $request, $disk): WhatsappMessage {
+            $accountId = $chat->whatsapp_account_id;
+            $externalId = $result['external_id'] ?: 'crm-out-'.Str::uuid();
+
+            $existing = WhatsappMessage::query()
+                ->where('whatsapp_account_id', $accountId)
+                ->where('external_id', $externalId)
+                ->first();
+
+            if ($existing !== null) {
+                return $existing->loadMissing('media');
+            }
+
+            $stored = WhatsappMessage::create([
+                'whatsapp_account_id' => $accountId,
+                'whatsapp_chat_id' => $chat->id,
+                'external_id' => $externalId,
+                'direction' => 'out',
+                'sender_name' => $request->user()->name,
+                'sender_jid' => null,
+                'sent_via' => 'crm-inbox',
+                'type' => 'sticker',
+                'body' => '',
+                'sent_at' => now(),
+                'source' => 'crm-inbox',
+            ]);
+
+            WhatsappMedia::create([
+                'whatsapp_message_id' => $stored->id,
+                'kind' => 'sticker',
+                'mime_type' => $sticker->mime_type ?: 'image/webp',
+                'filename' => $sticker->filename ?: 'figurinha.webp',
+                'size_bytes' => $sticker->size_bytes,
+                'sha256' => $sticker->sha256,
+                'storage_disk' => $disk,
+                'storage_path' => $sticker->storage_path,
+                'download_status' => 'done',
+            ]);
+
+            $sticker->update(['last_used_at' => now()]);
+            $chat->update(['last_message_at' => now()]);
+
+            return $stored->loadMissing('media');
+        });
+
+        $payload = [
+            'id' => $message->id,
+            'day' => $message->sent_at->toDateString(),
+            'day_label' => WhatsappText::dayLabel($message->sent_at),
+            'html' => view('atendimento.partials.message', ['message' => $message, 'chat' => $chat])->render(),
+        ];
+
+        return response()->json([
+            'message' => $payload,
+            'messages' => [$payload],
+            'latestMessageId' => (int) ($chat->messages()->max('id') ?? $message->id),
+        ]);
+    }
+
+    public function stickerImage(Request $request, WhatsappSticker $sticker): StreamedResponse
+    {
+        $sticker->loadMissing('account');
+
+        $user = $request->user();
+
+        if ($user->isSeller() && ($user->store_id === null || $sticker->account->store_id !== $user->store_id)) {
+            abort(Response::HTTP_FORBIDDEN, 'Essa figurinha não é da sua loja.');
+        }
+
+        $disk = $sticker->storage_disk ?: config('filesystems.default');
+
+        try {
+            $filesystem = Storage::disk($disk);
+        } catch (\Throwable) {
+            abort(Response::HTTP_NOT_FOUND);
+        }
+
+        abort_unless($filesystem->exists($sticker->storage_path), Response::HTTP_NOT_FOUND);
+
+        return $filesystem->response($sticker->storage_path, $sticker->filename ?: 'figurinha.webp', [
+            'Content-Type' => $sticker->mime_type ?: 'image/webp',
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

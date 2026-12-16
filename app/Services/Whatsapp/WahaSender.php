@@ -48,6 +48,21 @@ class WahaSender
         return $this->post($chat, $endpoint, $payload);
     }
 
+    /**
+     * @return array{ok: bool, external_id: ?string, payload: ?array}
+     */
+    public function sendSticker(WhatsappChat $chat, string $base64Webp, string $filename = 'figurinha.webp'): array
+    {
+        return $this->post($chat, '/api/sendSticker', [
+            'chatId' => $chat->jid,
+            'file' => [
+                'mimetype' => 'image/webp',
+                'filename' => $filename,
+                'data' => $base64Webp,
+            ],
+        ]);
+    }
+
     public function endpointFor(string $mimeType): string
     {
         $mimeType = strtolower(trim(explode(';', $mimeType)[0]));

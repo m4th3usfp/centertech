@@ -3,6 +3,7 @@
 namespace App\Jobs\Whatsapp;
 
 use App\Models\WhatsappMedia;
+use App\Services\Whatsapp\StickerLibrary;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -35,9 +36,9 @@ class DownloadWahaMedia implements ShouldQueue
 
     public function handle(): void
     {
-        $media = WhatsappMedia::find($this->whatsappMediaId);
+        $media = WhatsappMedia::with('message')->find($this->whatsappMediaId);
 
-        if ($media === null || $media->download_status !== 'pending' || $media->source_url === null) {
+        if ($media === null || $media->download_status !== 'pending') {
             return;
         }
 
@@ -50,26 +51,51 @@ class DownloadWahaMedia implements ShouldQueue
             return;
         }
 
-        [$apiKey, $baseUrl] = $config;
+        [$apiKey, $baseUrl, $session] = $config;
+        $baseUrl = rtrim($baseUrl, '/');
+        $urls = [];
 
         // O WAHA manda a URL com o host dele mesmo por dentro (ex. localhost:3000), que não é
         // alcançável daqui de fora — troca pelo host configurado (config/whatsapp.php "waha"),
         // mantendo só o caminho do arquivo.
-        $path = parse_url($media->source_url, PHP_URL_PATH) ?? '';
-        $fetchUrl = rtrim($baseUrl, '/').$path;
+        if ($media->source_url !== null) {
+            $path = parse_url($media->source_url, PHP_URL_PATH) ?? '';
+            $urls[] = $baseUrl.$path;
+        }
+
+        // Mídia antiga (importada sem downloadMedia) não tem source_url, mas o WAHA ainda pode
+        // ter o arquivo no cache dele: /api/files/{session}/{external_id}.{ext}.
+        $message = $media->message;
+
+        if ($message !== null) {
+            $extension = $this->extensionFor($media->mime_type, $media->source_url);
+            $urls[] = "{$baseUrl}/api/files/{$session}/{$message->external_id}.{$extension}";
+        }
 
         try {
-            $response = Http::withHeaders(['X-Api-Key' => $apiKey])->timeout(30)->get($fetchUrl);
+            $bytes = null;
+            $lastStatus = null;
 
-            if (! $response->successful()) {
+            foreach (array_unique($urls) as $fetchUrl) {
+                $response = Http::withHeaders(['X-Api-Key' => $apiKey])->timeout(30)->get($fetchUrl);
+
+                if ($response->successful() && $response->body() !== '') {
+                    $bytes = $response->body();
+
+                    break;
+                }
+
+                $lastStatus = $response->status();
+            }
+
+            if ($bytes === null) {
                 // Mais comum: o arquivo já expirou do lado do WAHA (eles guardam por um tempo só).
-                Log::warning("DownloadWahaMedia: falha ao baixar mídia {$media->id} (status {$response->status()}, url {$fetchUrl}).");
+                Log::warning("DownloadWahaMedia: falha ao baixar mídia {$media->id} (último status {$lastStatus}).");
                 $media->update(['download_status' => 'failed']);
 
                 return;
             }
 
-            $bytes = $response->body();
             $disk = config('filesystems.default');
             $extension = $this->extensionFor($media->mime_type, $media->source_url);
             $path = "whatsapp-media/{$media->whatsapp_message_id}-{$media->id}.{$extension}";
@@ -89,16 +115,24 @@ class DownloadWahaMedia implements ShouldQueue
                 'size_bytes' => strlen($bytes),
                 'download_status' => 'done',
             ]);
+
+            if ($media->kind === 'sticker') {
+                app(StickerLibrary::class)->rememberFromMedia($media->fresh());
+            }
         } catch (Throwable $e) {
             Log::warning("DownloadWahaMedia: erro baixando mídia {$media->id}: {$e->getMessage()}");
             $media->update(['download_status' => 'failed']);
         }
     }
 
-    /** @return array{0: string, 1: string}|null [api_key, base_url] */
+    /** @return array{0: string, 1: string, 2: string}|null [api_key, base_url, session] */
     private function wahaConfigFor(WhatsappMedia $media): ?array
     {
         $storeCode = $media->message?->account?->store?->code;
+
+        if (! is_string($storeCode)) {
+            $storeCode = $media->message?->chat?->account?->store?->code;
+        }
 
         if (! is_string($storeCode)) {
             return null;
@@ -107,17 +141,18 @@ class DownloadWahaMedia implements ShouldQueue
         $account = config('whatsapp.waha.accounts.'.strtolower($storeCode));
         $apiKey = $account['api_key'] ?? null;
         $baseUrl = $account['base_url'] ?? null;
+        $session = $account['session'] ?? null;
 
-        if (! is_string($apiKey) || $apiKey === '' || ! is_string($baseUrl) || $baseUrl === '') {
+        if (! is_string($apiKey) || $apiKey === '' || ! is_string($baseUrl) || $baseUrl === '' || ! is_string($session) || $session === '') {
             return null;
         }
 
-        return [$apiKey, $baseUrl];
+        return [$apiKey, $baseUrl, $session];
     }
 
-    private function extensionFor(?string $mimeType, string $url): string
+    private function extensionFor(?string $mimeType, ?string $url): string
     {
-        $fromUrl = pathinfo(parse_url($url, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION);
+        $fromUrl = $url !== null ? pathinfo(parse_url($url, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION) : '';
 
         if ($fromUrl !== '') {
             return $fromUrl;

@@ -1,3 +1,6 @@
+import { Picker } from 'emoji-picker-element';
+import ptBR from 'emoji-picker-element/i18n/pt_BR';
+
 const app = document.getElementById('inboxApp');
 
 if (app) {
@@ -17,6 +20,16 @@ if (app) {
     const search = document.getElementById('inboxSearch');
     const chatCount = document.getElementById('chatCount');
     const newMessagesButton = document.getElementById('newMessagesButton');
+    const picker = document.getElementById('inboxPicker');
+    const pickerButton = document.getElementById('inboxPickerButton');
+    const pickerTabs = picker ? [...picker.querySelectorAll('[data-picker-tab]')] : [];
+    const emojiPane = document.getElementById('inboxEmojiPane');
+    const stickerPane = document.getElementById('inboxStickerPane');
+    const stickerGrid = document.getElementById('inboxStickerGrid');
+    const stickerEmpty = document.getElementById('inboxStickerEmpty');
+    const stickerImport = document.getElementById('inboxStickerImport');
+    const stickerInput = document.getElementById('inboxStickerInput');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     const pollMs = Number.parseInt(app.dataset.pollMs || '5000', 10);
     const listUrl = app.dataset.listUrl;
@@ -215,6 +228,271 @@ if (app) {
         sendError.classList.toggle('hidden', message === '');
     }
 
+    let emojiPicker = null;
+    let stickersChatId = null;
+    let stickersLoading = false;
+    let stickerSending = false;
+
+    function pickerIsOpen() {
+        return picker !== null && !picker.hidden;
+    }
+
+    function closePicker() {
+        if (!picker || picker.hidden) {
+            return;
+        }
+
+        picker.hidden = true;
+        picker.classList.add('hidden');
+        pickerButton?.setAttribute('aria-expanded', 'false');
+    }
+
+    function ensureEmojiPicker() {
+        if (emojiPicker || !emojiPane) {
+            return;
+        }
+
+        emojiPicker = new Picker({
+            dataSource: app.dataset.emojiData || '/emoji-data/pt.json',
+            locale: 'pt',
+            i18n: ptBR,
+        });
+
+        emojiPicker.addEventListener('emoji-click', (event) => {
+            const unicode = event.detail?.unicode;
+
+            if (typeof unicode === 'string' && unicode !== '') {
+                insertIntoMessage(unicode);
+            }
+        });
+
+        emojiPane.appendChild(emojiPicker);
+    }
+
+    function insertIntoMessage(text) {
+        if (!messageText) {
+            return;
+        }
+
+        const start = messageText.selectionStart ?? messageText.value.length;
+        const end = messageText.selectionEnd ?? messageText.value.length;
+        const value = messageText.value;
+        messageText.value = value.slice(0, start) + text + value.slice(end);
+
+        const caret = start + text.length;
+        messageText.focus();
+        messageText.setSelectionRange(caret, caret);
+        messageText.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function setPickerTab(tab) {
+        pickerTabs.forEach((button) => {
+            const active = button.dataset.pickerTab === tab;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        emojiPane?.classList.toggle('hidden', tab !== 'emoji');
+        stickerPane?.classList.toggle('hidden', tab !== 'stickers');
+        stickerImport?.classList.toggle('hidden', tab !== 'stickers');
+
+        if (tab === 'emoji') {
+            ensureEmojiPicker();
+        } else {
+            loadStickers().catch(() => {});
+        }
+    }
+
+    function openPicker() {
+        if (!picker || !chatId) {
+            return;
+        }
+
+        picker.hidden = false;
+        picker.classList.remove('hidden');
+        pickerButton?.setAttribute('aria-expanded', 'true');
+
+        const activeTab = pickerTabs.find((button) => button.classList.contains('is-active'))?.dataset.pickerTab || 'emoji';
+        setPickerTab(activeTab);
+    }
+
+    function togglePicker() {
+        if (pickerIsOpen()) {
+            closePicker();
+        } else {
+            openPicker();
+        }
+    }
+
+    function stickersUrl() {
+        return app.dataset.stickersUrlTemplate.replace('__CHAT__', String(chatId));
+    }
+
+    function renderStickerEmpty(show) {
+        stickerEmpty?.classList.toggle('hidden', !show);
+    }
+
+    async function loadStickers(force = false) {
+        if (!chatId || stickersLoading) {
+            return;
+        }
+
+        if (!force && stickersChatId === chatId && stickerGrid?.childElementCount) {
+            return;
+        }
+
+        stickersLoading = true;
+        const expectedChatId = chatId;
+
+        try {
+            const data = await fetchJson(stickersUrl());
+
+            if (expectedChatId !== chatId || !stickerGrid) {
+                return;
+            }
+
+            stickersChatId = expectedChatId;
+            stickerGrid.innerHTML = '';
+
+            const stickers = Array.isArray(data.stickers) ? data.stickers : [];
+
+            stickers.forEach((sticker) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'inbox-sticker';
+                button.dataset.stickerId = String(sticker.id);
+                button.title = 'Enviar figurinha';
+                button.setAttribute('aria-label', 'Enviar figurinha');
+
+                const image = document.createElement('img');
+                image.src = sticker.url;
+                image.alt = '';
+                image.loading = 'lazy';
+                button.appendChild(image);
+
+                stickerGrid.appendChild(button);
+            });
+
+            renderStickerEmpty(stickers.length === 0);
+        } finally {
+            stickersLoading = false;
+        }
+    }
+
+    async function sendSticker(stickerId, button) {
+        if (!chatId || stickerSending) {
+            return;
+        }
+
+        stickerSending = true;
+        button?.classList.add('is-sending');
+        showSendError('');
+        const expectedChatId = chatId;
+
+        try {
+            const response = await fetch(stickersUrl(), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ sticker_id: stickerId }),
+                credentials: 'same-origin',
+            });
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Não foi possível enviar a figurinha.');
+            }
+
+            if (expectedChatId === chatId) {
+                appendMessages(data);
+                refreshList().catch(() => {});
+                scrollToBottom();
+                closePicker();
+            }
+        } catch (error) {
+            showSendError(error.message || 'Não foi possível enviar a figurinha.');
+        } finally {
+            stickerSending = false;
+            button?.classList.remove('is-sending');
+        }
+    }
+
+    async function importSticker(file) {
+        if (!chatId || !file) {
+            return;
+        }
+
+        showSendError('');
+        const formData = new FormData();
+        formData.append('image', file);
+
+        try {
+            const response = await fetch(stickersUrl(), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+                credentials: 'same-origin',
+            });
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                const validation = data.errors ? Object.values(data.errors).flat().join(' ') : '';
+                throw new Error(validation || data.message || 'Não foi possível importar a figurinha.');
+            }
+
+            stickersChatId = null;
+            await loadStickers(true);
+        } catch (error) {
+            showSendError(error.message || 'Não foi possível importar a figurinha.');
+        }
+    }
+
+    pickerButton?.addEventListener('click', togglePicker);
+
+    pickerTabs.forEach((button) => {
+        button.addEventListener('click', () => setPickerTab(button.dataset.pickerTab));
+    });
+
+    stickerGrid?.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-sticker-id]');
+
+        if (button) {
+            sendSticker(Number.parseInt(button.dataset.stickerId, 10), button);
+        }
+    });
+
+    stickerImport?.addEventListener('click', () => stickerInput?.click());
+
+    stickerInput?.addEventListener('change', () => {
+        const file = stickerInput.files?.[0];
+
+        if (file) {
+            importSticker(file);
+        }
+
+        stickerInput.value = '';
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!pickerIsOpen()) {
+            return;
+        }
+
+        if (event.target.closest('#inboxPicker') || event.target.closest('#inboxPickerButton')) {
+            return;
+        }
+
+        closePicker();
+    });
+
     messageText?.addEventListener('input', updateSendButton);
 
     messageText?.addEventListener('keydown', (event) => {
@@ -333,7 +611,11 @@ if (app) {
 
         if (detailsPane) {
             detailsPane.innerHTML = data.details;
+            detailsPane.classList.remove('is-open');
         }
+
+        closePicker();
+        stickersChatId = null;
 
         composer?.classList.remove('hidden');
         resetComposer();
@@ -361,8 +643,21 @@ if (app) {
     }
 
     function closeChatOnMobile() {
+        detailsPane?.classList.remove('is-open');
+        closePicker();
         app.classList.remove('is-chat-open');
         updateChatUrl(null, true);
+    }
+
+    function closeDetails() {
+        if (!detailsPane?.classList.contains('is-open')) {
+            return;
+        }
+
+        detailsPane.classList.remove('is-open');
+        chatHeader?.querySelectorAll('[data-inbox-details-toggle]').forEach((button) => {
+            button.setAttribute('aria-expanded', 'false');
+        });
     }
 
     async function poll() {
@@ -406,6 +701,15 @@ if (app) {
             return;
         }
 
+        const detailsToggle = event.target.closest('[data-inbox-details-toggle]');
+
+        if (detailsToggle && detailsPane) {
+            const open = detailsPane.classList.toggle('is-open');
+            detailsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+            return;
+        }
+
         if (event.target.closest('#inboxRefresh')) {
             poll();
 
@@ -443,6 +747,13 @@ if (app) {
             window.history.replaceState({}, '', url);
             refreshList().catch((error) => console.warn('[atendimento] falha na busca', error));
         }, 300);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closePicker();
+            closeDetails();
+        }
     });
 
     window.addEventListener('popstate', () => {

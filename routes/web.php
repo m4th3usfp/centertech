@@ -24,9 +24,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/atendimento/chats/{chat}/mensagens', [AtendimentoController::class, 'messages'])->name('atendimento.messages');
     Route::post('/atendimento/chats/{chat}/mensagens', [AtendimentoController::class, 'storeMessage'])->name('atendimento.messages.store');
     Route::get('/atendimento/chats/{chat}/avatar', [AtendimentoController::class, 'avatar'])->name('atendimento.avatar');
+    Route::get('/atendimento/chats/{chat}/figurinhas', [AtendimentoController::class, 'stickers'])->name('atendimento.stickers.index');
+    Route::post('/atendimento/chats/{chat}/figurinhas', [AtendimentoController::class, 'sendSticker'])->name('atendimento.stickers.store');
+    Route::get('/atendimento/figurinhas/{sticker}/imagem', [AtendimentoController::class, 'stickerImage'])->name('atendimento.stickers.image');
     Route::get('/atendimento/media/{media}', [AtendimentoController::class, 'media'])->name('atendimento.media');
 
     Route::get('/painel', [PainelController::class, 'index'])->name('painel.index');
+
     Route::get('/painel/pecas', [PainelController::class, 'parts'])->name('painel.parts.index');
     Route::get('/painel/pecas/busca', [PainelController::class, 'partsSearch'])->name('painel.parts.search');
     Route::post('/painel/followups/{followup}/approve', [PainelController::class, 'approveFollowup'])->name('painel.followups.approve');

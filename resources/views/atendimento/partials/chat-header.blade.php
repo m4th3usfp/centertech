@@ -10,7 +10,11 @@
         </svg>
     </button>
 
-    <x-whatsapp-avatar :name="$name" :chat="$chat" size="sm" />
+    <button type="button" data-inbox-details-toggle class="inbox-header-toggle"
+        title="Ver detalhes do contato" aria-label="Ver detalhes do contato"
+        aria-controls="detailsPane" aria-expanded="false">
+        <x-whatsapp-avatar :name="$name" :chat="$chat" size="sm" />
+    </button>
 
     <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">

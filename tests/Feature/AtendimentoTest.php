@@ -500,6 +500,112 @@ class AtendimentoTest extends TestCase
             && ($request['file']['filename'] ?? null) === 'boleto.pdf');
     }
 
+    public function test_stickers_endpoint_exposes_saved_stickers_of_the_account(): void
+    {
+        Storage::fake('local');
+
+        $store = Store::create(['code' => 'CENTER', 'name' => 'CENTER']);
+        $account = $this->makeAccount($store);
+        $chat = $this->makeChat($account, 'Maria Fernanda', '5534999990001');
+        $message = $this->makeMessage($account, $chat, 'in', '', 'sticker');
+
+        Storage::disk('local')->put('whatsapp-media/sticker-1.webp', 'webp-fake');
+
+        WhatsappMedia::create([
+            'whatsapp_message_id' => $message->id,
+            'kind' => 'sticker',
+            'mime_type' => 'image/webp',
+            'storage_disk' => 'local',
+            'storage_path' => 'whatsapp-media/sticker-1.webp',
+            'download_status' => 'done',
+        ]);
+
+        $user = $this->makeUser('owner-stickers@center.com');
+
+        $response = $this->actingAs($user)->getJson(route('atendimento.stickers.index', $chat));
+
+        $response->assertOk()->assertJsonCount(1, 'stickers');
+        $this->assertDatabaseHas('whatsapp_stickers', [
+            'whatsapp_account_id' => $account->id,
+            'storage_path' => 'whatsapp-media/sticker-1.webp',
+        ]);
+    }
+
+    public function test_owner_sends_a_saved_sticker_through_waha(): void
+    {
+        $this->configureWaha();
+        Storage::fake('local');
+        Http::fake([
+            'http://waha-center.local/api/sendSticker*' => Http::response(['id' => 'OUT-STICKER-1'], 201),
+        ]);
+
+        $store = Store::create(['code' => 'CENTER', 'name' => 'CENTER']);
+        $account = $this->makeAccount($store);
+        $chat = $this->makeChat($account, 'Maria Fernanda', '5534999990001');
+        $user = $this->makeUser('owner-sticker-envio@center.com');
+
+        Storage::disk('local')->put('whatsapp-stickers/sticker.webp', 'webp-fake');
+
+        $sticker = \App\Models\WhatsappSticker::create([
+            'whatsapp_account_id' => $account->id,
+            'sha256' => hash('sha256', 'webp-fake'),
+            'storage_disk' => 'local',
+            'storage_path' => 'whatsapp-stickers/sticker.webp',
+            'mime_type' => 'image/webp',
+            'filename' => 'figurinha.webp',
+            'size_bytes' => 9,
+            'source' => 'history',
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('atendimento.stickers.store', $chat), ['sticker_id' => $sticker->id])
+            ->assertOk()
+            ->assertJsonPath('message.id', fn ($id) => is_int($id));
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'whatsapp_chat_id' => $chat->id,
+            'external_id' => 'OUT-STICKER-1',
+            'direction' => 'out',
+            'type' => 'sticker',
+        ]);
+
+        $this->assertDatabaseHas('whatsapp_media', [
+            'kind' => 'sticker',
+            'storage_path' => 'whatsapp-stickers/sticker.webp',
+            'download_status' => 'done',
+        ]);
+
+        Http::assertSent(function ($request) use ($chat) {
+            return str_contains($request->url(), '/api/sendSticker')
+                && $request['session'] === 'CENTER'
+                && $request['chatId'] === $chat->jid
+                && $request['file']['mimetype'] === 'image/webp'
+                && $request['file']['data'] === base64_encode('webp-fake');
+        });
+    }
+
+    public function test_owner_imports_an_image_as_a_webp_sticker(): void
+    {
+        Storage::fake('local');
+
+        $store = Store::create(['code' => 'CENTER', 'name' => 'CENTER']);
+        $account = $this->makeAccount($store);
+        $chat = $this->makeChat($account, 'Maria Fernanda', '5534999990001');
+        $user = $this->makeUser('owner-sticker-import@center.com');
+
+        $this->actingAs($user)
+            ->post(route('atendimento.stickers.store', $chat), [
+                'image' => UploadedFile::fake()->image('figurinha.png', 64, 64),
+            ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('imported', true);
+
+        $sticker = \App\Models\WhatsappSticker::firstOrFail();
+
+        $this->assertSame('image/webp', $sticker->mime_type);
+        Storage::disk('local')->assertExists($sticker->storage_path);
+    }
+
     private function configureWaha(): void
     {
         config([

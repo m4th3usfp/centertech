@@ -35,3 +35,9 @@ Thumbs.db
 
 # endereço do servidor do backup manual
 /scripts/backup-servidor.env
+
+# senha do backup do VPS
+/scripts/vps/backup.env
+
+# cópias locais do .env (têm senhas)
+/.env.antes-*

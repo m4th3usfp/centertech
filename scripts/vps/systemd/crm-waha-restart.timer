@@ -1,0 +1,9 @@
+[Unit]
+Description=Reinício controlado do WAHA (agenda)
+
+[Timer]
+OnCalendar=*-*-* 19:30:00 America/Sao_Paulo
+Persistent=false
+
+[Install]
+WantedBy=timers.target

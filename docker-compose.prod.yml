@@ -30,6 +30,8 @@ x-app: &app
 services:
   app:
     <<: *app
+    # Teto de memória opcional (0 = sem teto). Defina depois de medir no ensaio: veja docs/VPS.md.
+    mem_limit: ${APP_MEM_LIMIT:-0}
     ports:
       - '${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80'
       - '${HTTP_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443'
@@ -51,6 +53,7 @@ services:
     <<: *app
     entrypoint: ['app-entrypoint']
     command: ['php', 'artisan', 'queue:work', '--sleep=1', '--tries=3', '--max-time=3600']
+    mem_limit: ${QUEUE_MEM_LIMIT:-0}
     # Sem servidor web: o healthcheck herdado da imagem (porta 2019 do Caddy) sempre falharia.
     healthcheck:
       disable: true
@@ -62,6 +65,20 @@ services:
     <<: *app
     entrypoint: ['app-entrypoint']
     command: ['php', 'artisan', 'schedule:work']
+    mem_limit: ${SCHEDULER_MEM_LIMIT:-0}
+    healthcheck:
+      disable: true
+    volumes:
+      - app-storage:/app/storage
+
+  # Assistente do painel: fila própria "agent" (perguntas à IA), para uma resposta lenta não travar o
+  # WhatsApp. Só sobe com COMPOSE_PROFILES contendo "agent" e com AI_DRIVER=claude. Só lê dados.
+  agent-worker:
+    <<: *app
+    profiles: [agent]
+    entrypoint: ['app-entrypoint']
+    command: ['php', 'artisan', 'queue:work', '--queue=agent', '--sleep=2', '--tries=1', '--timeout=150', '--max-time=3600']
+    mem_limit: ${AGENT_MEM_LIMIT:-384m}
     healthcheck:
       disable: true
     volumes:

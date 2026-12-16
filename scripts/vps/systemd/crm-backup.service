@@ -1,0 +1,10 @@
+# Ajuste /opt/crm se o projeto estiver em outra pasta. NÃO ativado: ativar é decisão sua.
+[Unit]
+Description=Backup criptografado do CRM
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/crm
+ExecStart=/opt/crm/scripts/vps/backup.sh

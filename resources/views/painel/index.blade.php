@@ -29,6 +29,10 @@
         📸 Instagram
     </a>
 
+    <a href="{{ route('painel.assistente') }}" class="btn btn-ghost btn-sm">
+        🤖 Assistente
+    </a>
+
     @if ($stores->isNotEmpty())
         <form method="GET" class="text-sm">
             <input type="hidden" name="tab" value="{{ $tab }}">

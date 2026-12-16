@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Atendimento\AtendimentoController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Painel\AssistantController;
 use App\Http\Controllers\Painel\BoletoController;
 use App\Http\Controllers\Painel\InstagramController;
 use App\Http\Controllers\Painel\OfferController;
@@ -38,6 +39,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/painel/ofertas/{offer}/preco', [OfferController::class, 'price'])->name('painel.ofertas.price');
     Route::post('/painel/ofertas/{offer}/confirmar', [OfferController::class, 'confirm'])->name('painel.ofertas.confirm');
     Route::post('/painel/ofertas/{offer}/pausar', [OfferController::class, 'pause'])->name('painel.ofertas.pause');
+
+    Route::get('/painel/assistente', [AssistantController::class, 'index'])->name('painel.assistente');
+    Route::post('/painel/assistente', [AssistantController::class, 'ask'])->name('painel.assistente.ask');
+    Route::get('/painel/assistente/{run}', [AssistantController::class, 'show'])->name('painel.assistente.show');
 
     Route::get('/painel/instagram', [InstagramController::class, 'index'])->name('painel.instagram');
     Route::post('/painel/instagram', [InstagramController::class, 'store'])->name('painel.instagram.store');

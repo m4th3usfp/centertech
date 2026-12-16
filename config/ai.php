@@ -33,4 +33,34 @@ return [
         'timeout' => (int) env('AI_CLAUDE_TIMEOUT', 40),
         'max_tokens' => (int) env('AI_CLAUDE_MAX_TOKENS', 1024),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Assistente do painel
+    |--------------------------------------------------------------------------
+    | Responde perguntas sobre leads, conversas e ofertas (só leitura) e pode PROPOR
+    | um rascunho de mensagem, que fica esperando a aprovação de uma pessoa.
+    | Quem responde é escolhido em AI_AGENT_PROVIDER:
+    |   claude -> precisa de AI_DRIVER=claude e ANTHROPIC_API_KEY;
+    |   muse   -> precisa de MUSE_API_KEY (não depende de AI_DRIVER, que é só dos rascunhos).
+    | Roda na fila "agent".
+    */
+
+    'agent' => [
+        'provider' => env('AI_AGENT_PROVIDER', 'claude'),
+        'queue' => env('AI_AGENT_QUEUE', 'agent'),
+        'model' => env('AI_AGENT_MODEL'), // vazio = o modelo padrão do provedor
+        'max_turns' => (int) env('AI_AGENT_MAX_TURNS', 6),
+        'max_tokens' => (int) env('AI_AGENT_MAX_TOKENS', 1500),
+        'runs_per_hour' => (int) env('AI_AGENT_RUNS_PER_HOUR', 20),
+    ],
+
+    // Muse, pela Meta Model API (formato Messages, autenticação Bearer).
+    // Modelos "-contributor" são recusados: neles a Meta treina com o que é enviado (dados de clientes).
+    'muse' => [
+        'api_key' => env('MUSE_API_KEY'),
+        'base_url' => env('MUSE_BASE_URL', 'https://api.meta.ai'),
+        'model' => env('AI_MUSE_MODEL', 'muse-spark-1.3'),
+        'timeout' => (int) env('AI_MUSE_TIMEOUT', 40),
+    ],
 ];

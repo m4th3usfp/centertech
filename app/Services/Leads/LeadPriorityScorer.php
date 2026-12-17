@@ -5,7 +5,6 @@ namespace App\Services\Leads;
 use App\Models\Lead;
 use App\Models\WhatsappMessage;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Pontua (0-100) quão crucial é reabordar um lead agora, olhando as últimas mensagens do
@@ -67,12 +66,19 @@ class LeadPriorityScorer
             return $lead->getRelation('recentInbound');
         }
 
-        return $lead->chat
+        // Guarda na própria relation pra score(), reason() e a view não repetirem a consulta
+        // quando o lead não veio do preload() do painel (ex.: linha devolvida por uma ação).
+        $messages = $lead->chat
             ?->messages()
             ->where('direction', 'in')
             ->orderByDesc('sent_at')
+            ->orderByDesc('id')
             ->limit(self::MAX_MESSAGES_CONSIDERED)
             ->get() ?? collect();
+
+        $lead->setRelation('recentInbound', $messages);
+
+        return $messages;
     }
 
     public function score(Lead $lead): int
@@ -96,7 +102,7 @@ class LeadPriorityScorer
      * Relatório do dia (App\Http\Controllers\Painel\PainelReportController), que nem sempre
      * já virou lead. Sem o bônus de orçamento/produto do cadastro (não existe nesse contexto).
      *
-     * @param  Collection<int, \App\Models\WhatsappMessage>  $customerMessages
+     * @param  Collection<int, WhatsappMessage>  $customerMessages
      */
     public function scoreMessages(Collection $customerMessages): int
     {
@@ -111,7 +117,7 @@ class LeadPriorityScorer
         return min($score, 100);
     }
 
-    /** @param  Collection<int, \App\Models\WhatsappMessage>  $customerMessages */
+    /** @param  Collection<int, WhatsappMessage>  $customerMessages */
     public function reasonForMessages(Collection $customerMessages): ?string
     {
         $body = self::normalize($customerMessages->pluck('body')->implode(' '));

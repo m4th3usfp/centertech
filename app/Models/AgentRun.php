@@ -9,6 +9,13 @@ class AgentRun extends Model
 {
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'tool_calls' => 'array',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -1,0 +1,20 @@
+; MariaDB do CRM (dev e produção): catálogo cabe no buffer sem estourar um VPS de 8 GB,
+; e gravações de mensagens/jobs não esperam flush em disco a cada commit.
+; O slow log fica no volume do banco (/var/lib/mysql/slow.log), sem logar bindings/valores.
+[mysqld]
+innodb_buffer_pool_size = 256M
+innodb_log_file_size = 64M
+innodb_flush_log_at_trx_commit = 2
+innodb_file_per_table = 1
+
+max_connections = 100
+table_open_cache = 2000
+tmp_table_size = 32M
+max_heap_table_size = 32M
+join_buffer_size = 1M
+sort_buffer_size = 1M
+
+slow_query_log = 1
+slow_query_log_file = /var/lib/mysql/slow.log
+long_query_time = 1
+log_queries_not_using_indexes = 0

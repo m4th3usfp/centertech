@@ -5,9 +5,11 @@ namespace App\Services\Whatsapp;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\WhatsappChat;
+use App\Models\WhatsappMessage;
 use App\Services\Leads\FollowupGate;
 use App\Services\Leads\LeadInfoExtractor;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 /**
  * Transforma conversas de WhatsApp paradas em leads a reabordar (App\Models\Lead +
@@ -43,12 +45,14 @@ class StalledConversationDetector
             ->with('account')
             ->get();
 
+        $recent = $this->recentMessagesByChat($chats);
+
         $leadsCreated = 0;
         $followupsCreated = 0;
         $skipped = 0;
 
         foreach ($chats as $chat) {
-            $result = $this->processChat($chat, $config);
+            $result = $this->processChat($chat, $config, $recent->get($chat->id, collect()));
 
             $leadsCreated += $result['lead_created'] ? 1 : 0;
             $followupsCreated += $result['followup_created'] ? 1 : 0;
@@ -93,22 +97,35 @@ class StalledConversationDetector
             ->with('account')
             ->get();
 
+        if ($chats->isEmpty()) {
+            return 0;
+        }
+
+        // As mensagens que batem no LIKE (sem regex) vêm todas numa consulta; o regex de
+        // palavra inteira é conferido em memória, como antes.
+        $matching = WhatsappMessage::query()
+            ->whereIn('whatsapp_chat_id', $chats->pluck('id'))
+            ->where('direction', 'in')
+            ->where(function ($w) use ($keywords) {
+                foreach ($keywords as $keyword) {
+                    $w->orWhereLike('body', '%'.$keyword.'%');
+                }
+            })
+            ->get(['whatsapp_chat_id', 'body'])
+            ->groupBy('whatsapp_chat_id');
+
+        $matched = $chats->filter(fn (WhatsappChat $chat) => $matching->get($chat->id, collect())
+            ->contains(fn (WhatsappMessage $message) => preg_match($pattern, (string) $message->body) === 1))
+            ->values();
+
+        if ($matched->isEmpty()) {
+            return 0;
+        }
+
+        $recent = $this->recentMessagesByChat($matched);
         $created = 0;
 
-        foreach ($chats as $chat) {
-            $hasKeyword = $chat->messages()->where('direction', 'in')
-                ->where(function ($w) use ($keywords) {
-                    foreach ($keywords as $keyword) {
-                        $w->orWhereLike('body', '%'.$keyword.'%');
-                    }
-                })
-                ->pluck('body')
-                ->contains(fn ($body) => preg_match($pattern, (string) $body) === 1);
-
-            if (! $hasKeyword) {
-                continue;
-            }
-
+        foreach ($matched as $chat) {
             $customer = $this->findOrCreateCustomer($chat);
 
             if ($customer === null) {
@@ -116,10 +133,15 @@ class StalledConversationDetector
             }
 
             [$lead, $leadCreated] = $this->findOrCreateLead($chat, $customer);
+            $messages = $recent->get($chat->id, collect());
 
             $lead->last_contact_at = $chat->last_message_at;
             $lead->whatsapp_chat_id = $chat->id;
-            $this->fillExtractedInfo($lead, $chat);
+            $this->fillExtractedInfo(
+                $lead,
+                $messages->where('direction', 'in')->values(),
+                $messages->where('direction', 'out')->values(),
+            );
             $lead->save();
 
             $created += $leadCreated ? 1 : 0;
@@ -128,13 +150,46 @@ class StalledConversationDetector
         return $created;
     }
 
-    /** @param  array<string, mixed>  $config */
-    private function processChat(WhatsappChat $chat, array $config): array
+    /**
+     * Últimas mensagens (até MAX_MESSAGES_CONSIDERED de cada direção) de todos os chats numa
+     * consulta só, em vez de duas consultas por chat no laço da detecção.
+     *
+     * @param  Collection<int, WhatsappChat>  $chats
+     * @return Collection<int, Collection<int, WhatsappMessage>>
+     */
+    private function recentMessagesByChat(Collection $chats): Collection
     {
-        $lastMessage = $chat->messages()->orderByDesc('sent_at')->first();
-        $lastCustomerMessage = $chat->messages()->where('direction', 'in')->orderByDesc('sent_at')->first();
+        $chatIds = $chats->pluck('id')->unique()->values();
 
-        if ($lastMessage === null || $lastCustomerMessage === null) {
+        if ($chatIds->isEmpty()) {
+            return collect();
+        }
+
+        $ranked = WhatsappMessage::query()
+            ->select(['id', 'whatsapp_chat_id', 'direction', 'body', 'sent_at'])
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY whatsapp_chat_id, direction ORDER BY sent_at DESC, id DESC) as rn')
+            ->whereIn('whatsapp_chat_id', $chatIds);
+
+        return WhatsappMessage::query()
+            ->fromSub($ranked, 'whatsapp_messages')
+            ->where('rn', '<=', self::MAX_MESSAGES_CONSIDERED)
+            ->orderBy('whatsapp_chat_id')
+            ->orderByDesc('sent_at')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('whatsapp_chat_id');
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @param  Collection<int, WhatsappMessage>  $recent
+     */
+    private function processChat(WhatsappChat $chat, array $config, Collection $recent): array
+    {
+        $lastMessage = $recent->first();
+        $lastCustomerMessage = $recent->firstWhere('direction', 'in');
+
+        if (! $lastMessage instanceof WhatsappMessage || ! $lastCustomerMessage instanceof WhatsappMessage) {
             return ['lead_created' => false, 'followup_created' => false];
         }
 
@@ -153,7 +208,11 @@ class StalledConversationDetector
         $lead->last_contact_at = $chat->last_message_at;
         $lead->next_contact_at ??= CarbonImmutable::now();
         $lead->whatsapp_chat_id = $chat->id;
-        $this->fillExtractedInfo($lead, $chat);
+        $this->fillExtractedInfo(
+            $lead,
+            $recent->where('direction', 'in')->values(),
+            $recent->where('direction', 'out')->values(),
+        );
         $lead->save();
 
         $followupCreated = $this->maybeCreateFollowup($lead, $reason, $lastCustomerMessage->body, $config);
@@ -165,14 +224,12 @@ class StalledConversationDetector
      * Preenche product_interest/quoted_amount por regra (App\Services\Leads\LeadInfoExtractor)
      * — só sobrescreve se achar um valor novo, pra não apagar um orçamento já dado só porque a
      * conversa seguiu falando de outra coisa depois.
+     *
+     * @param  Collection<int, WhatsappMessage>  $customerMessages  mais recentes primeiro
+     * @param  Collection<int, WhatsappMessage>  $sellerMessages  mais recentes primeiro
      */
-    private function fillExtractedInfo(Lead $lead, WhatsappChat $chat): void
+    private function fillExtractedInfo(Lead $lead, Collection $customerMessages, Collection $sellerMessages): void
     {
-        $customerMessages = $chat->messages()->where('direction', 'in')
-            ->orderByDesc('sent_at')->limit(self::MAX_MESSAGES_CONSIDERED)->get();
-        $sellerMessages = $chat->messages()->where('direction', 'out')
-            ->orderByDesc('sent_at')->limit(self::MAX_MESSAGES_CONSIDERED)->get();
-
         $productInterest = $this->extractor->productInterest($customerMessages);
         if ($productInterest !== null) {
             $lead->product_interest = $productInterest;

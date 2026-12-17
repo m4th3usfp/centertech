@@ -69,7 +69,7 @@ TXT;
         $provider = $this->provider();
 
         if ($provider === null) {
-            $this->finish($run, 'failed', null, 'O assistente está desligado.', 0, 0, 0);
+            $this->finish($run, 'failed', null, 'O assistente está desligado.', [], 0, 0, 0);
 
             return;
         }
@@ -82,6 +82,7 @@ TXT;
         $in = 0;
         $out = 0;
         $answer = null;
+        $toolCalls = [];
 
         while ($turns < $agent['max_turns']) {
             $turns++;
@@ -99,7 +100,7 @@ TXT;
             } catch (ConnectionException $e) {
                 Log::warning('assistant: falha de conexão', ['error' => $e->getMessage()]);
 
-                $this->finish($run, 'failed', null, 'Não consegui falar com a IA. Tente de novo em instantes.', $turns, $in, $out);
+                $this->finish($run, 'failed', null, 'Não consegui falar com a IA. Tente de novo em instantes.', $toolCalls, $turns, $in, $out);
 
                 return;
             }
@@ -107,7 +108,7 @@ TXT;
             if (! $response->successful()) {
                 Log::warning('assistant: resposta HTTP '.$response->status(), ['body' => mb_substr($response->body(), 0, 300)]);
 
-                $this->finish($run, 'failed', null, 'A IA recusou ou não respondeu (HTTP '.$response->status().').', $turns, $in, $out);
+                $this->finish($run, 'failed', null, 'A IA recusou ou não respondeu (HTTP '.$response->status().').', $toolCalls, $turns, $in, $out);
 
                 return;
             }
@@ -116,7 +117,7 @@ TXT;
             $out += (int) $response->json('usage.output_tokens', 0);
 
             if ($response->json('stop_reason') === 'refusal') {
-                $this->finish($run, 'failed', null, 'A IA não pôde responder a essa pergunta.', $turns, $in, $out);
+                $this->finish($run, 'failed', null, 'A IA não pôde responder a essa pergunta.', $toolCalls, $turns, $in, $out);
 
                 return;
             }
@@ -142,6 +143,14 @@ TXT;
                 $input = is_array($block['input'] ?? null) ? $block['input'] : [];
                 $result = $this->tools->run((string) $block['name'], $input, $user);
 
+                // Auditoria sem PII: só qual ferramenta rodou, se deu erro e o turno (não guarda
+                // os argumentos nem o resultado, que podem conter nomes/mensagens de clientes).
+                $toolCalls[] = [
+                    'name' => (string) $block['name'],
+                    'error' => isset($result['error']),
+                    'turn' => $turns,
+                ];
+
                 $results[] = [
                     'type' => 'tool_result',
                     'tool_use_id' => $block['id'],
@@ -154,16 +163,27 @@ TXT;
         }
 
         if ($answer === null || $answer === '') {
-            $this->finish($run, 'failed', null, 'Não consegui concluir dentro do limite de passos. Reformule a pergunta.', $turns, $in, $out);
+            $this->finish($run, 'failed', null, 'Não consegui concluir dentro do limite de passos. Reformule a pergunta.', $toolCalls, $turns, $in, $out);
 
             return;
         }
 
-        $this->finish($run, 'done', $answer, null, $turns, $in, $out);
+        $this->finish($run, 'done', $answer, null, $toolCalls, $turns, $in, $out);
     }
 
-    private function finish(AgentRun $run, string $status, ?string $answer, ?string $error, int $turns, int $in, int $out): void
+    /**
+     * @param  list<array{name: string, error: bool, turn: int}>  $toolCalls
+     */
+    private function finish(AgentRun $run, string $status, ?string $answer, ?string $error, array $toolCalls, int $turns, int $in, int $out): void
     {
-        $run->update(['status' => $status, 'answer' => $answer, 'error' => $error, 'turns' => $turns, 'input_tokens' => $in, 'output_tokens' => $out]);
+        $run->update([
+            'status' => $status,
+            'answer' => $answer,
+            'error' => $error,
+            'tool_calls' => $toolCalls,
+            'turns' => $turns,
+            'input_tokens' => $in,
+            'output_tokens' => $out,
+        ]);
     }
 }

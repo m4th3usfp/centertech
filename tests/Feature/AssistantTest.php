@@ -87,6 +87,10 @@ class AssistantTest extends TestCase
         $this->assertSame('Maria quer o iPhone 13.', $run->answer);
         $this->assertSame(2, $run->turns);
         $this->assertSame(20, $run->input_tokens);
+        $this->assertCount(1, $run->tool_calls);
+        $this->assertSame('search_leads', $run->tool_calls[0]['name']);
+        $this->assertFalse($run->tool_calls[0]['error']);
+        $this->assertSame(1, $run->tool_calls[0]['turn']);
 
         Http::assertSent(function (Request $r) {
             $messages = $r->data()['messages'];

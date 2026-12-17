@@ -10,10 +10,11 @@ docker compose -p centercorp-prod --env-file .env.production -f docker-compose.p
 ```
 
 ## 1. O que vai para o VPS
-App, queue, scheduler, MariaDB, WAHA Center, WAHA Genius, Tailscale e, se quiser, o `agent-worker` (assistente).
-`evolution_api`, `postgres` e `redis` são do Chico e **não** vão.
+App, queue, scheduler, Redis, MariaDB, WAHA Center, WAHA Genius, Tailscale e, se o assistente estiver configurado, o
+`agent-worker` (o `deploy.sh` liga o perfil `agent` sozinho).
+`evolution_api`, `postgres` e o `redis` do Chico são dele e **não** vão — o compose sobe um `redis` próprio para o CRM.
 
-Memória estimada (confirmar no ensaio): WAHA 2 × 1,5 GB, MariaDB ~1 GB, app+queue+scheduler ~1 GB,
+Memória estimada (confirmar no ensaio): WAHA 2 × 1,5 GB, MariaDB ~1 GB, app+queue+scheduler+Redis ~1,2 GB,
 Tailscale ~0,13 GB, sistema ~0,5 GB.
 
 ## 2. Preparar o código (antes de ter o VPS)
@@ -31,7 +32,8 @@ Tailscale ~0,13 GB, sistema ~0,5 GB.
 1. `git clone` do repositório e `cp .env.production.example .env.production`.
 2. Banco no próprio compose: `DB_CONNECTION=mariadb`, `DB_HOST=mariadb`, `DB_ROOT_PASSWORD=...`.
 3. `WAHA_MODE=bundled`, `HTTP_BIND=127.0.0.1` (painel fora da internet) e
-   `COMPOSE_PROFILES=mariadb,waha,tailscale`.
+   `COMPOSE_PROFILES=mariadb,waha,tailscale`. Mantenha `REDIS_HOST=redis` (o Redis interno sobe sem perfil; o
+   `.env.production.example` já vem com `SESSION_DRIVER`, `QUEUE_CONNECTION` e `CACHE_STORE` em `redis`).
 4. `TS_AUTHKEY` com uma chave nova do Tailscale, de uso único. O nó antigo se chama `crm`: remova-o do painel do
    Tailscale só na troca, para o novo ficar com o mesmo nome.
 5. `WAHA_CENTER_SESSION=CENTER`, `WAHA_GENIUS_SESSION=GENIUS`, `STORE_WHATSAPP_CENTER`, `STORE_WHATSAPP_GENIUS`.
@@ -75,12 +77,15 @@ sessões do WhatsApp lá. Mensagens recebidas no VPS depois da troca não voltam
 - Agendamentos em `scripts/vps/systemd/`, desligados: ajustar o caminho, copiar para `/etc/systemd/system/` e ativar.
 
 ## 9. Assistente do painel (opcional, desligado)
-Incluir `agent` em `COMPOSE_PROFILES` e escolher quem responde:
+O `deploy.sh` inclui o perfil `agent` e sobe o `agent-worker` automaticamente quando o provedor está
+configurado (Claude com `AI_DRIVER=claude` + `ANTHROPIC_API_KEY`, ou Muse com `MUSE_API_KEY`).
+Escolha quem responde:
 - **Muse:** `AI_AGENT_PROVIDER=muse`, `MUSE_API_KEY=...`. Antes, confirmar que a conta da Meta Model API funciona no
   Brasil. Modelos `-contributor` são recusados pelo código, porque a Meta treina com os dados.
 - **Claude:** `AI_AGENT_PROVIDER=claude`, `AI_DRIVER=claude`, `ANTHROPIC_API_KEY=...`.
 
-Só lê dados e só propõe rascunhos. Os trechos consultados em cada pergunta são enviados ao provedor.
+Só lê dados e só propõe rascunhos. Os trechos consultados em cada pergunta são enviados ao provedor e as
+ferramentas usadas ficam registradas em `agent_runs.tool_calls` (sem argumentos nem dados de clientes).
 
 ## 10. Instagram das lojas (Graph API, opcional)
 A aba **Instagram** funciona em dois modos:

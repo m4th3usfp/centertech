@@ -19,6 +19,9 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    // Acima de 0, loga consultas mais lentas que isso (ms), sem bindings (podem ter PII).
+    'slow_query_ms' => (int) env('DB_SLOW_QUERY_MS', 0),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

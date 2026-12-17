@@ -21,7 +21,8 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 
 # 3) Imagem final: FrankenPHP (servidor web + PHP + HTTPS automático via Caddy).
 FROM dunglas/frankenphp:1-php${PHP_VERSION} AS app
-RUN install-php-extensions pdo_pgsql pdo_mysql intl pcntl bcmath zip gd opcache
+RUN install-php-extensions pdo_pgsql pdo_mysql intl pcntl bcmath zip gd opcache redis
+COPY docker/php/production.ini /usr/local/etc/php/conf.d/99-crm.ini
 
 WORKDIR /app
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -31,7 +32,8 @@ COPY --from=assets /app/public/build ./public/build
 
 RUN composer dump-autoload --optimize --no-dev --no-scripts \
     && php artisan package:discover --ansi \
-    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && rm -f /usr/bin/composer
 
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY docker/entrypoint.sh /usr/local/bin/app-entrypoint

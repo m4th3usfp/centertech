@@ -45,6 +45,14 @@ if [ -n "$(env_value TS_AUTHKEY)" ]; then
     COMPOSE_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}tailscale"; export COMPOSE_PROFILES
 fi
 
+# Assistente do painel: sobe o worker da fila "agent" quando o provedor está configurado.
+AI_PROVIDER="$(env_value AI_AGENT_PROVIDER)"
+AI_PROVIDER="${AI_PROVIDER:-claude}"
+if { [ "${AI_PROVIDER}" = "claude" ] && [ "$(env_value AI_DRIVER)" = "claude" ] && [ -n "$(env_value ANTHROPIC_API_KEY)" ]; } \
+    || { [ "${AI_PROVIDER}" = "muse" ] && [ -n "$(env_value MUSE_API_KEY)" ]; }; then
+    COMPOSE_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}agent"; export COMPOSE_PROFILES
+fi
+
 if [ "${DB_CONNECTION}" = "mariadb" ] && [ "${DB_HOST}" = "TROQUE" ]; then
     echo "Preencha DB_HOST no .env.production (host do MariaDB)." >&2
     exit 1

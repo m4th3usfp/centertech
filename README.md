@@ -53,8 +53,8 @@ extensão está em `whatsapp-extension/README.md`.
 
 ### Depois de uma queda (restart / recovery)
 
-1. `./vendor/bin/sail up -d` — sobe MariaDB, app, scheduler **e a fila** (processa os jobs do
-   webhook do WAHA; sem isso, mensagem do WAHA fica parada na tabela `jobs` sem gravar).
+1. `./vendor/bin/sail up -d` — sobe MariaDB, Redis, app, scheduler **e a fila** (processa os jobs do
+   webhook do WAHA; sem isso, mensagem do WAHA fica parada na fila do Redis sem gravar).
    Se o WAHA também estiver em uso: `docker compose -f waha/docker-compose.yml up -d` e confira
    com `php artisan whatsapp:waha:health-check` se as duas sessões (CENTER/GENIUS) voltaram
    `WORKING` — se não, precisa reconectar/escanear QR de novo em `http://localhost:3001/dashboard`
@@ -228,10 +228,11 @@ O painel usa Tailwind 4 via Vite. Compile antes de abrir no navegador: `npm inst
 
 ### Sessão, cache e fila
 
-`SESSION_DRIVER`, `CACHE_STORE` e `QUEUE_CONNECTION` usam `database` no `.env`, e por isso as tabelas
-`sessions`, `cache`/`cache_locks` e `jobs` (migrations `2026_09_27_182447` a `182449`) fazem parte do
-`php artisan migrate`. Sem elas, login e qualquer coisa que use `RateLimiter`/cache derruba com
-`relation "sessions" does not exist`.
+Em dev e produção, `SESSION_DRIVER`, `CACHE_STORE` e `QUEUE_CONNECTION` usam `redis` (serviço
+`redis` do `docker-compose.yml` / `docker-compose.prod.yml`, sem porta exposta em produção). As
+tabelas antigas `sessions`, `cache`/`cache_locks` e `jobs` continuam nas migrations por
+compatibilidade, mas o Redis é quem guarda sessão, cache e fila. Os testes usam `array`/`sync`
+pelo `phpunit.xml`, então não precisam de Redis.
 
 ## Banco de dados (MariaDB; Postgres aposentado)
 

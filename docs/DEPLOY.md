@@ -43,6 +43,9 @@ No `.env.production` preencher: `APP_URL`, `SERVER_NAME` (o domínio), `DB_HOST/
 
 O script escolhe o banco pelo `DB_CONNECTION`/`DB_HOST`, faz backup (no MariaDB externo ele pede a
 confirmação de que o dev fez o backup), roda as migrations e sobe tudo. Nunca apaga volumes.
+O compose sobe também o `redis` interno (sessão, cache e filas; sem porta exposta) e, se o assistente
+estiver configurado no `.env.production`, o worker `agent`. O MariaDB interno usa o tuning de
+`docker/mariadb/conf.d/99-crm.cnf` (buffer pool, slow log em `/var/lib/mysql/slow.log`).
 
 Criar o primeiro usuário dono e as lojas/contas do WhatsApp (se o banco começar vazio) — ou restaurar os
 dados do ambiente atual (passo 4).

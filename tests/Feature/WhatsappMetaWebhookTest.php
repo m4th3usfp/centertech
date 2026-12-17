@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Whatsapp\ProcessMetaWebhook;
 use App\Models\Store;
 use App\Models\WhatsappAccount;
 use App\Models\WhatsappChat;
 use App\Models\WhatsappMedia;
 use App\Models\WhatsappMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -113,6 +115,17 @@ class WhatsappMetaWebhookTest extends TestCase
         $this->postSigned($this->payload($this->textChange()))->assertStatus(200);
 
         $this->assertSame(1749416383, WhatsappMessage::sole()->sent_at->getTimestamp());
+    }
+
+    public function test_valid_request_only_queues_the_processing_job_in_the_request(): void
+    {
+        $this->makeAccount();
+        Queue::fake();
+
+        $this->postSigned($this->payload($this->textChange()))->assertStatus(200);
+
+        Queue::assertPushed(ProcessMetaWebhook::class);
+        $this->assertSame(0, WhatsappMessage::count());
     }
 
     private function makeAccount(): WhatsappAccount

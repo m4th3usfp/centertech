@@ -39,6 +39,12 @@ Tailscale ~0,13 GB, sistema ~0,5 GB.
 5. `WAHA_CENTER_SESSION=CENTER`, `WAHA_GENIUS_SESSION=GENIUS`, `STORE_WHATSAPP_CENTER`, `STORE_WHATSAPP_GENIUS`.
 6. Conferir que o banco externo `MIX_ATACADO_DB_*` responde a partir do VPS.
 7. Fixar `WAHA_IMAGE=devlikeapro/waha@sha256:...` com o mesmo digest do servidor atual (ler lá é só leitura).
+8. Rodar a pré-checagem (não mostra segredos; sai com erro se faltar algo):
+   ```bash
+   bash scripts/vps/preflight.sh
+   ```
+   Ela confere app/banco, WAHA, números das lojas, credenciais opcionais do Instagram, assets e
+   ferramentas do servidor. Corrija os `FAIL` antes de continuar.
 
 ## 5. Ensaio (sem desligar nada no Chico)
 A ordem importa: o banco é restaurado **antes** de o app subir, porque o script só aceita banco vazio.
@@ -48,9 +54,14 @@ A ordem importa: o banco é restaurado **antes** de o app subir, porque o script
 3. `./scripts/vps/restaurar-banco.sh backups/ARQUIVO.sql.gz --confirmar` e guardar as contagens.
 4. No seu PC, `./scripts/vps/midias-baixar.sh` (mostra alerta e pede confirmação). Copiar o `.tar` e o `.sha256`.
 5. `DC build app`, depois `./scripts/vps/midias-restaurar.sh backups/ARQUIVO.tar --confirmar`.
-6. `DC up -d app queue tailscale` e abrir o painel pelo Tailscale (nome provisório, se o antigo ainda existir).
-7. **Não** subir `waha-center`, `waha-genius` nem `scheduler` enquanto os do Chico estiverem no ar.
-8. Anotar `docker stats --no-stream` e `free -m`.
+6. Rodar as migrations que o dump antigo não tem (figurinhas, ofertas, Instagram, códigos de vínculo,
+   assistente) **antes** de subir a interface:
+   ```bash
+   DC run --rm app php artisan migrate --force
+   ```
+7. `DC up -d app queue tailscale` e abrir o painel pelo Tailscale (nome provisório, se o antigo ainda existir).
+8. **Não** subir `waha-center`, `waha-genius` nem `scheduler` enquanto os do Chico estiverem no ar.
+9. Anotar `docker stats --no-stream` e `free -m`.
 
 ## 6. Troca (à noite, loja fechada)
 1. Avisar a equipe e ter os dois celulares à mão.
@@ -61,7 +72,12 @@ A ordem importa: o banco é restaurado **antes** de o app subir, porque o script
    novo** (`hostname`), pare o app e a fila (`DC stop app queue`) e, dentro de `DC exec mariadb mariadb -uroot -p`,
    apague e crie de novo só o banco do CRM (`DROP DATABASE nome; CREATE DATABASE nome CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`).
    Depois restaure como no ensaio. Nunca faça isso no servidor do Chico.
-5. `DC up -d --build`.
+5. Rodar as migrations finais e subir tudo:
+   ```bash
+   DC run --rm app php artisan migrate --force
+   DC up -d --build
+   ```
+   (O `./scripts/deploy.sh` já faz backup + migrations + subida; use-o se preferir.)
 6. No dashboard de cada WAHA (túnel SSH), criar a sessão com o nome exato `CENTER` e `GENIUS` e ler o QR.
 7. `DC exec app php artisan whatsapp:waha:check --webhook-url=http://app`. As duas devem estar `WORKING`.
    O aviso de "webhook não aponta" é esperado, porque o webhook é definido no contêiner inteiro.
@@ -88,6 +104,8 @@ Só lê dados e só propõe rascunhos. Os trechos consultados em cada pergunta s
 ferramentas usadas ficam registradas em `agent_runs.tool_calls` (sem argumentos nem dados de clientes).
 
 ## 10. Instagram das lojas (Graph API, opcional)
+Passo a passo detalhado da Meta (IG User ID, token, permissões e erros): `docs/INSTAGRAM.md`.
+
 A aba **Instagram** funciona em dois modos:
 - **Manual (padrão):** o vendedor digita o @, o comentário e a oferta; o sistema só sugere a resposta.
 - **Graph API:** com credenciais das contas Business/Creator, o comando `php artisan instagram:sync`

@@ -62,7 +62,8 @@ services:
     volumes:
       - app-storage:/app/storage
 
-  # Roda whatsapp:leads:detect (18h seg-sex, 12h sáb) e o health-check do WAHA (a cada 5 min).
+  # Roda whatsapp:leads:detect (18h seg-sex, 12h sáb), o health-check do WAHA (a cada 5 min)
+  # e o instagram:sync (a cada 10 min, quando as credenciais da Graph API estão configuradas).
   scheduler:
     <<: *app
     entrypoint: ['app-entrypoint']

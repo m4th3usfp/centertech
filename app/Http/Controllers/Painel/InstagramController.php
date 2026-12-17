@@ -119,9 +119,9 @@ class InstagramController extends Controller
             return back()->with('error', 'Escolha uma oferta ativa e confirmada para esse interessado antes de gerar a sugestão.');
         }
 
-        // "Trocar sugestão" alterna entre os dois modelos por regra (rules0 <-> rules1).
+        // "Trocar sugestão" alterna entre os três modelos por regra (rules0 -> rules1 -> rules2 -> rules0).
         $last = (string) $interest->suggested_by;
-        $variant = str_starts_with($last, 'rules') ? ((int) substr($last, 5) ^ 1) : 0;
+        $variant = str_starts_with($last, 'rules') ? (((int) substr($last, 5) + 1) % 3) : 0;
         $draft = $drafter->draft($interest, $offer, $variant);
 
         $code = $interest->codes()->whereNull('used_at')->where('expires_at', '>', now())->latest()->first() ?? $codes->generate($interest->store, $interest);

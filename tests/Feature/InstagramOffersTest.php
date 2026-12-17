@@ -141,7 +141,7 @@ class InstagramOffersTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\d+x de/', $text);
     }
 
-    public function test_suggestion_can_be_swapped_between_the_two_models(): void
+    public function test_suggestion_can_be_swapped_between_the_three_models(): void
     {
         $interest = $this->interest($this->offer());
         $user = $this->user();
@@ -150,8 +150,15 @@ class InstagramOffersTest extends TestCase
         $first = $interest->fresh()->suggested_message;
         $this->actingAs($user)->post(route('painel.instagram.suggest', $interest));
         $second = $interest->fresh()->suggested_message;
+        $this->actingAs($user)->post(route('painel.instagram.suggest', $interest));
+        $third = $interest->fresh()->suggested_message;
+        $this->actingAs($user)->post(route('painel.instagram.suggest', $interest));
+        $fourth = $interest->fresh()->suggested_message;
 
         $this->assertNotSame($first, $second);
+        $this->assertNotSame($first, $third);
+        $this->assertNotSame($second, $third);
+        $this->assertSame($first, $fourth, 'volta ao primeiro modelo depois de três');
         $this->assertSame(1, LeadLinkCode::count(), 'reaproveita o mesmo código');
     }
 

@@ -128,22 +128,25 @@ services:
             test: ['CMD', 'redis-cli', 'ping']
             retries: 5
             timeout: 5s
-    # WAHA de teste local (perfil):  docker compose --profile waha-test up -d waha-test
+    # WAHA de teste local (perfil):  docker compose --profile waha-test up -d waha-matheus
     # Dashboard em http://localhost:3003 com WAHA_TEST_DASHBOARD_* do .env. Nunca usar em produção.
-    waha-test:
+    # Instancia dedicada ao numero pessoal do Matheus (tier CORE = 1 sessao por instancia).
+    # Nao tem relacao com o WAHA das lojas (pasta waha/).
+    waha-matheus:
         profiles: ['waha-test']
         image: 'devlikeapro/waha:latest'
         ports:
-            - '127.0.0.1:${FORWARD_WAHA_PORT:-3003}:3000'
+            - '127.0.0.1:${FORWARD_WAHA_MATHEUS_PORT:-3003}:3000'
         environment:
-            WAHA_API_KEY: '${WAHA_CENTER_API_KEY:-}'
+            WAHA_API_KEY: '${WAHA_MATHEUS_API_KEY:-}'
             WAHA_DASHBOARD_USERNAME: '${WAHA_TEST_DASHBOARD_USERNAME:-admin}'
-            WAHA_DASHBOARD_PASSWORD: '${WAHA_TEST_DASHBOARD_PASSWORD:-admin}'
-            WHATSAPP_HOOK_URL: '${WAHA_TEST_WEBHOOK_URL:-http://laravel.test/api/whatsapp/waha/center}'
+            WAHA_DASHBOARD_PASSWORD: '${WAHA_TEST_DASHBOARD_PASSWORD:-fanuchy98}'
+            WHATSAPP_HOOK_URL: '${WAHA_MATHEUS_WEBHOOK_URL:-http://laravel.test/api/whatsapp/waha/matheus}'
             WHATSAPP_HOOK_HMAC_KEY: '${WAHA_WEBHOOK_HMAC_KEY:-}'
             WHATSAPP_HOOK_EVENTS: 'message,message.any,session.status'
+        shm_size: '1gb'
         volumes:
-            - 'waha-test-sessions:/app/.sessions'
+            - 'waha-matheus-sessions:/app/.sessions'
         networks:
             - sail
 networks:
@@ -156,5 +159,5 @@ volumes:
         driver: local
     sail-redis:
         driver: local
-    waha-test-sessions:
+    waha-matheus-sessions:
         driver: local

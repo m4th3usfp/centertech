@@ -34,8 +34,8 @@ Responda SOMENTE com um JSON: {"message": "texto"}
 TXT;
 
     /**
-     * @param  int  $variant  0 ou 1: alterna entre as duas sugestões
-     * @return array{text: string, by: string}|null 'by' = ai | rules0 | rules1; null = sem oferta utilizável
+     * @param  int  $variant  0, 1 ou 2: alterna entre as três sugestões
+     * @return array{text: string, by: string}|null 'by' = ai | rules0 | rules1 | rules2; null = sem oferta utilizável
      */
     public function draft(InstagramInterest $interest, ?StoreOffer $offer, int $variant = 0): ?array
     {
@@ -53,7 +53,7 @@ TXT;
             }
         }
 
-        $variant %= 2;
+        $variant %= 3;
 
         if ($interest->kind === 'like') {
             return ['text' => $this->likeTemplate($interest, $offer, $variant), 'by' => 'rules'.$variant];
@@ -88,8 +88,10 @@ TXT;
             0 => "Oi, {$user}! Vi que você curtiu o post do {$title} 👀 Ele está {$from}{$price} aqui na {$store}."
                 .($note !== '' ? " {$note}" : '')
                 .' Você está pensando em trocar agora ou só pesquisando?',
-            default => "Oi, {$user}! {$note}Vi seu like no {$title}. Posso te ajudar com alguma informação?"
+            1 => "Oi, {$user}! {$note}Vi seu like no {$title}. Posso te ajudar com alguma informação?"
                 .' Me diz o que pesa mais pra você: preço, troca ou parcelamento.',
+            default => "Oi, {$user}! Vi seu like no {$title}. Se quiser, te passo as condições com calma —"
+                .' você prefere ver preço, troca ou parcelamento primeiro?',
         };
     }
 
@@ -103,21 +105,27 @@ TXT;
         $note = $this->note($interest);
 
         return match ($intent) {
-            'price' => $variant === 0
-                ? "Oi! Vi sua pergunta no post do {$title}: {$from}{$price}. Prefere pagar à vista ou quer ver parcelado?"
-                : "Oi, {$user}! O {$title} está {$from}{$price} aqui na {$store}. Você pretende pagar à vista ou parcelar?",
+            'price' => match ($variant) {
+                0 => "Oi! Vi sua pergunta no post do {$title}: {$from}{$price}. Prefere pagar à vista ou quer ver parcelado?",
+                1 => "Oi, {$user}! O {$title} está {$from}{$price} aqui na {$store}. Você pretende pagar à vista ou parcelar?",
+                default => "Oi, {$user}! O {$title} está {$from}{$price}. Quer que eu te explique como fica a troca ou o parcelamento?",
+            },
             'installment' => $offer->installment_count && $offer->installment_cents
                 ? "Oi! O {$title} sai {$price} à vista, ou em até {$offer->installment_count}x de ".StoreOffer::money($offer->installment_cents).'. Qual forma fica melhor pra você?'
                 : "Oi! Sobre parcelar o {$title}: em quantas vezes ficaria bom pra você? Eu confirmo as condições certinhas com a loja.",
-            'trade' => $variant === 0
-                ? "Oi! Pra ver a troca no {$title} preciso saber o modelo, a memória e como está a bateria do seu. Me conta?"
-                : "Oi, {$user}! Dá pra avaliar o seu aparelho na troca pelo {$title}. Qual é o modelo e a memória dele?",
+            'trade' => match ($variant) {
+                0 => "Oi! Pra ver a troca no {$title} preciso saber o modelo, a memória e como está a bateria do seu. Me conta?",
+                1 => "Oi, {$user}! Dá pra avaliar o seu aparelho na troca pelo {$title}. Qual é o modelo e a memória dele?",
+                default => "Oi, {$user}! Se você está pensando em trocar, me manda o modelo e a memória do seu aparelho que eu já vejo uma referência para o {$title}.",
+            },
             'availability' => $offer->stock_status === 'in_stock'
                 ? "Oi! O {$title} está disponível, sim. Qual cor ou memória você procura?"
                 : "Oi! Vou confirmar a disponibilidade do {$title} antes de te prometer. Qual cor ou memória você procura?",
-            default => $variant === 0
-                ? "Oi! Curtiu o {$title}? Você está pensando em trocar agora ou só pesquisando? Sem compromisso 🙂"
-                : "Oi, {$user}! {$note}Posso te ajudar com o {$title}? Me diz o que pesa mais pra você: preço, troca ou parcelas.",
+            default => match ($variant) {
+                0 => "Oi! Curtiu o {$title}? Você está pensando em trocar agora ou só pesquisando? Sem compromisso 🙂",
+                1 => "Oi, {$user}! {$note}Posso te ajudar com o {$title}? Me diz o que pesa mais pra você: preço, troca ou parcelas.",
+                default => "Oi, {$user}! Vi seu interesse no {$title}. Posso te passar o preço, falar de troca ou parcelamento — por onde você quer começar?",
+            },
         };
     }
 

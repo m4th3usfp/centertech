@@ -22,6 +22,8 @@
     <div class="app-bg" aria-hidden="true"></div>
 
     @auth
+        @include('partials.app-sidebar')
+
         <header class="sticky top-0 z-40 border-b border-line bg-canvas">
             <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
                 <a href="{{ route('painel.index') }}" class="group flex items-center gap-2.5">
@@ -38,15 +40,6 @@
                 </a>
 
                 <div class="flex flex-wrap items-center justify-end gap-2 text-sm">
-                    <a href="{{ route('atendimento.index') }}" aria-label="Abrir atendimento"
-                        class="btn btn-ghost h-9 {{ request()->routeIs('atendimento.*') ? 'border-accent/50 text-accent-strong' : '' }}">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 19.5 4 21l1.4-4.4A8.4 8.4 0 1 1 8.5 19.5Z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 10.5h7m-7 3h4.5" />
-                        </svg>
-                        <span class="hidden sm:inline">Atendimento</span>
-                    </a>
-
                     @yield('header-actions')
 
                     <button type="button" id="themeToggle" aria-label="Alternar tema claro/escuro"
@@ -129,6 +122,7 @@
 
     @auth
         @include('partials.boleto-alert')
+        @include('partials.agent-drawer')
     @endauth
 
     <script>

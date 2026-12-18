@@ -53,6 +53,8 @@ return [
         'max_turns' => (int) env('AI_AGENT_MAX_TURNS', 6),
         'max_tokens' => (int) env('AI_AGENT_MAX_TOKENS', 1500),
         'runs_per_hour' => (int) env('AI_AGENT_RUNS_PER_HOUR', 20),
+        // Quantos turnos anteriores da mesma conversa entram no contexto do drawer.
+        'history_messages' => (int) env('AI_AGENT_HISTORY_MESSAGES', 8),
     ],
 
     // Muse, pela Meta Model API (formato Messages, autenticação Bearer).

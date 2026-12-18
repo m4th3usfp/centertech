@@ -44,6 +44,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/painel/assistente', [AssistantController::class, 'ask'])->name('painel.assistente.ask');
     Route::get('/painel/assistente/{run}', [AssistantController::class, 'show'])->name('painel.assistente.show');
 
+    Route::get('/painel/agente/conversa', [AssistantController::class, 'conversation'])->name('painel.agente.conversation');
+    Route::post('/painel/agente/perguntar', [AssistantController::class, 'askDrawer'])->name('painel.agente.ask');
+    Route::post('/painel/agente/nova-conversa', [AssistantController::class, 'newConversation'])->name('painel.agente.new');
+
     Route::get('/painel/instagram', [InstagramController::class, 'index'])->name('painel.instagram');
     Route::post('/painel/instagram', [InstagramController::class, 'store'])->name('painel.instagram.store');
     Route::post('/painel/instagram/sincronizar', [InstagramController::class, 'sync'])->name('painel.instagram.sync');

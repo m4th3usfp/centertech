@@ -12,40 +12,23 @@
     ];
 @endphp
 
-@section('header-actions')
-    <a href="{{ route('painel.report', ['store' => $selectedStore]) }}" class="btn btn-ghost btn-sm">
-        Relatório do dia
-    </a>
-
-    <a href="{{ route('painel.boletos') }}" class="btn btn-ghost btn-sm">
-        🧾 Boletos
-    </a>
-
-    <a href="{{ route('painel.parts.index') }}" class="btn btn-ghost btn-sm">
-        🔧 Preços
-    </a>
-
-    <a href="{{ route('painel.instagram') }}" class="btn btn-ghost btn-sm">
-        📸 Instagram
-    </a>
-
-    <a href="{{ route('painel.assistente') }}" class="btn btn-ghost btn-sm">
-        🤖 Assistente
-    </a>
-
+@section('sidebar-extra')
     @if ($stores->isNotEmpty())
-        <form method="GET" class="text-sm">
-            <input type="hidden" name="tab" value="{{ $tab }}">
-            <input type="hidden" name="search" value="{{ $search }}">
-            <input type="hidden" name="priority" value="{{ $priority }}">
-            <input type="hidden" name="category" value="{{ $category }}">
-            <select name="store" onchange="this.form.submit()" class="select w-auto py-1.5">
-                <option value="">Todas as lojas</option>
-                @foreach ($stores as $store)
-                    <option value="{{ $store->id }}" @selected((string) $selectedStore === (string) $store->id)>{{ $store->code }}</option>
-                @endforeach
-            </select>
-        </form>
+        <div class="app-sidebar-section">
+            <p class="app-sidebar-label">Loja</p>
+            <form method="GET" class="text-sm">
+                <input type="hidden" name="tab" value="{{ $tab }}">
+                <input type="hidden" name="search" value="{{ $search }}">
+                <input type="hidden" name="priority" value="{{ $priority }}">
+                <input type="hidden" name="category" value="{{ $category }}">
+                <select name="store" onchange="this.form.submit()" class="select w-full py-1.5">
+                    <option value="">Todas as lojas</option>
+                    @foreach ($stores as $store)
+                        <option value="{{ $store->id }}" @selected((string) $selectedStore === (string) $store->id)>{{ $store->code }}</option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
     @endif
 @endsection
 

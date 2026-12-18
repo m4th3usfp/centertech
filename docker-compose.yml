@@ -72,6 +72,28 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
+    # Fila própria do assistente (perguntas à IA). Separada da fila do WhatsApp para
+    # uma resposta lenta da IA não atrasar os jobs do webhook. Só lê dados.
+    agent-worker:
+        build:
+            context: ./vendor/laravel/sail/runtimes/8.5
+            dockerfile: Dockerfile
+            args:
+                WWWGROUP: '${WWWGROUP}'
+        image: sail-8.5/app
+        entrypoint: ['php', 'artisan', 'queue:work', '--queue=agent', '--sleep=1', '--tries=1', '--timeout=150']
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            mariadb:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
     # Aposentado: o banco agora é o MariaDB (igual ao servidor). Só sobe se pedir o perfil:
     #   docker compose --profile pgsql up -d pgsql      (o volume sail-pgsql continua guardado)
     pgsql:

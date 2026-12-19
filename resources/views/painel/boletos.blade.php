@@ -3,9 +3,9 @@
 @section('title', 'Clientes de boleto')
 
 @section('content')
-<x-page-header eyebrow="Clientes" title="Boletos"
-    subtitle="{{ $clients->count() }} {{ $clients->count() === 1 ? 'cliente falou' : 'clientes falaram' }} de boleto — o histórico fica sempre aqui."
-    class="mb-7">
+<x-page-header compact eyebrow="Clientes" title="Boletos"
+    subtitle="{{ $clients->count() }} {{ $clients->count() === 1 ? 'cliente falou' : 'clientes falaram' }} de boleto."
+    class="mb-4">
     <x-slot name="actions">
         {{-- Volta para onde a pessoa estava (sem recarregar) se veio de outra página do CRM; senão vai pro Painel. --}}
         <a href="{{ route('painel.index') }}" id="boletoBack"

@@ -8,9 +8,9 @@
 @endsection
 
 @section('content')
-<x-page-header eyebrow="Instagram" title="Ofertas"
-    subtitle="O preço de uma oferta só vale depois que quem pode decidir confirma. Mensagens e orçamentos usam só ofertas ativas e dentro da validade."
-    class="mb-7" />
+<x-page-header compact eyebrow="Instagram" title="Ofertas"
+    subtitle="Mensagens e orçamentos usam só ofertas ativas, confirmadas e dentro da validade."
+    class="mb-4" />
 
 @if (session('status')) <div class="surface mb-4 border-success/40 px-4 py-3 text-sm">{{ session('status') }}</div> @endif
 @if (session('error') || $errors->any())

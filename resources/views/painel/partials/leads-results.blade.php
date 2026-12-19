@@ -18,7 +18,7 @@
                     <th>Produto / Orçamento</th>
                     <th>Data</th>
                     <th>Sugestão de reabordagem</th>
-                    <th><div class="ml-auto text-center" style="width: 7rem">Ações</div></th>
+                    <th><div class="ml-auto text-center" style="width: 16rem">Ações</div></th>
                 </tr>
             </thead>
             <tbody>

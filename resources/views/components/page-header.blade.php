@@ -2,9 +2,12 @@
     'eyebrow' => null,
     'title' => '',
     'subtitle' => null,
+    'compact' => false,
 ])
 
-<div {{ $attributes->merge(['class' => 'animate-rise flex flex-col gap-5 md:flex-row md:items-end md:justify-between']) }}>
+{{-- compact: cabeçalho baixo, para telas de trabalho (tabelas longas) onde a altura
+     do hero custa linhas visíveis. Mantém a mesma tipografia e o mesmo dourado. --}}
+<div {{ $attributes->merge(['class' => 'animate-rise flex flex-col gap-3 md:flex-row md:items-end md:justify-between']) }}>
     <div class="min-w-0">
         @if ($eyebrow)
             <span class="eyebrow">
@@ -16,13 +19,13 @@
             </span>
         @endif
 
-        <h1 class="display-title mt-2 text-4xl sm:text-[2.9rem]">{{ $title }}</h1>
+        <h1 class="display-title mt-1.5 {{ $compact ? 'text-2xl sm:text-3xl' : 'mt-2 text-4xl sm:text-[2.9rem]' }}">{{ $title }}</h1>
 
         @if ($subtitle)
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{{ $subtitle }}</p>
+            <p class="max-w-2xl {{ $compact ? 'mt-1 text-xs leading-relaxed text-muted' : 'mt-3 text-sm leading-relaxed text-muted' }}">{{ $subtitle }}</p>
         @endif
 
-        <div class="hairline-accent mt-5"></div>
+        <div class="hairline-accent {{ $compact ? 'mt-2.5' : 'mt-5' }}"></div>
     </div>
 
     @isset($actions)

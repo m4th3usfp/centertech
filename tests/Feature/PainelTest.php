@@ -611,7 +611,7 @@ class PainelTest extends TestCase
         ]);
     }
 
-    public function test_approving_moves_the_lead_to_ongoing_with_copy_and_undo_buttons_and_undoing_sends_it_back(): void
+    public function test_approving_moves_the_lead_to_ongoing_with_undo_button_and_undoing_sends_it_back(): void
     {
         $store = Store::create(['code' => 'CENTER', 'name' => 'CENTER']);
         $user = $this->makeUser('owner@center.com', 'senha-boa-123', 'owner');
@@ -626,7 +626,7 @@ class PainelTest extends TestCase
         $approve->assertOk()->assertJsonPath('tab', 'ongoing');
         $this->assertStringContainsString('Em andamento', $approve->json('message'));
         $this->assertStringContainsString(route('painel.followups.unapprove', $followup), $approve->json('row'));
-        $this->assertStringContainsString('data-copy-link', $approve->json('row'));
+        $this->assertStringContainsString('Desfazer aprovação', $approve->json('row'));
 
         $this->actingAs($user)->get('/painel?tab=reconnect')->assertDontSee('5534999990060');
         $ongoing = $this->actingAs($user)->get('/painel?tab=ongoing');

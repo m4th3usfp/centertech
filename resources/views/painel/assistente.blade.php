@@ -7,9 +7,9 @@
 @endsection
 
 @section('content')
-<x-page-header eyebrow="IA" title="Assistente"
-    subtitle="Pergunte sobre leads, conversas, ofertas e o Instagram das lojas. Ele só lê os dados e pode propor um rascunho de mensagem, que fica esperando a sua aprovação na aba Reconectar. Nunca envia nada a clientes."
-    class="mb-7" />
+<x-page-header compact eyebrow="IA" title="Assistente"
+    subtitle="Pergunte sobre leads, conversas, ofertas e o Instagram das lojas. Ele só lê os dados e nunca envia nada a clientes."
+    class="mb-4" />
 
 @if (! $enabled)
     <div class="surface mb-4 border-warm/40 px-4 py-3 text-sm">O assistente está desligado neste servidor (falta configurar o provedor e a chave da API).</div>

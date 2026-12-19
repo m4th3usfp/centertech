@@ -39,8 +39,7 @@
         <div>
             <h3 class="mb-1.5 font-semibold text-fg">O que cada botão faz</h3>
             <ul class="list-inside list-disc space-y-1">
-                <li><strong class="text-fg">Aprovar</strong> — libera o botão "Copiar link" (copia o link do WhatsApp com a mensagem pronta; cole na janela do Chrome da loja certa e mande na mão — nada é enviado sozinho).</li>
-                <li><strong class="text-fg">Copiar link</strong> — copia o link pra área de transferência (não abre direto, pra evitar mandar pela conta errada). Cole na janela do Chrome da loja certa.</li>
+                <li><strong class="text-fg">Aprovar</strong> — manda o contato pra aba "Em andamento"; a resposta é enviada pelo WhatsApp ou pela tela de Atendimento (nada é enviado sozinho).</li>
                 <li><strong class="text-fg">Desfazer aprovação</strong> — volta a sugestão pro estado de antes de aprovar, caso tenha clicado "Aprovar" sem querer.</li>
                 <li><strong class="text-fg">Separar</strong> — pra quando a resposta do cliente é ambígua (nem desistiu, nem comprou ainda, tipo "vou ver e te falo"). Cancela só essa sugestão, o lead vai pra "Separado"; pode ganhar uma sugestão nova depois de <strong class="text-fg">{{ $f['cooldown_days'] }} dias</strong>, até <strong class="text-fg">{{ $f['max_attempts'] }} tentativas</strong> no total.</li>
                 <li><strong class="text-fg">Comprou</strong> — vai direto pra "Pós-venda".</li>

@@ -3,8 +3,8 @@
 @section('title', 'Peças')
 
 @section('content')
-<x-page-header eyebrow="Consulta" title="Peças" subtitle="Tabela de preços Mix Atacado, por categoria, com busca rápida."
-    class="mb-7">
+<x-page-header compact eyebrow="Consulta" title="Peças" subtitle="Tabela de preços Mix Atacado, por categoria, com busca rápida."
+    class="mb-4">
     <x-slot name="actions">
         {{-- Volta para onde a pessoa estava (sem recarregar) se veio de outra página do CRM; senão vai pro Painel. --}}
         <a href="{{ route('painel.index') }}" id="backLink"

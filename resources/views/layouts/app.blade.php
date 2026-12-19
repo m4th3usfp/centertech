@@ -122,6 +122,7 @@
 
     @auth
         @include('partials.boleto-alert')
+        @include('partials.lead-row-scripts')
         @include('partials.agent-drawer')
     @endauth
 

@@ -8,9 +8,9 @@
 @endsection
 
 @section('content')
-<x-page-header eyebrow="Instagram" title="Interessados"
-    subtitle="Quem comentou ou curtiu nos posts das lojas. O sistema só sugere a abordagem: você revisa, aprova, copia e envia pelo Instagram. Nada é enviado sozinho."
-    class="mb-7" />
+<x-page-header compact eyebrow="Instagram" title="Interessados"
+    subtitle="Quem comentou ou curtiu nos posts. O sistema só sugere: você revisa, aprova e envia pelo Instagram."
+    class="mb-4" />
 
 @if (session('status')) <div class="surface mb-4 border-success/40 px-4 py-3 text-sm">{{ session('status') }}</div> @endif
 @if (session('error') || $errors->any())

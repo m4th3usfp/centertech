@@ -346,20 +346,44 @@
         });
 
         // Botão flutuante do agente: arrastar move (posição salva no navegador); clicar abre o chat.
+        // Ao soltar, ele nunca fica no meio da tela: encosta na borda mais próxima mantendo a altura.
         const fab = document.getElementById('agentFab');
         if (fab) {
+            const EDGE = 16;
             let moved = false;
             let drag = null;
+
+            // O botão nunca sobe por cima do header (tema, nome e Sair).
+            const minTop = () => {
+                const header = document.querySelector('header');
+                if (! header) return EDGE;
+                const rect = header.getBoundingClientRect();
+                return Math.max(EDGE, Math.min(rect.bottom, window.innerHeight * 0.4) + EDGE);
+            };
 
             const clampPos = (left, top) => {
                 const w = fab.offsetWidth;
                 const h = fab.offsetHeight;
-                const maxLeft = Math.max(8, window.innerWidth - w - 8);
-                const maxTop = Math.max(8, window.innerHeight - h - 8);
+                const min = minTop();
+                const maxLeft = Math.max(EDGE, window.innerWidth - w - EDGE);
+                const maxTop = Math.max(min, window.innerHeight - h - EDGE);
                 return {
-                    left: Math.min(Math.max(8, left), maxLeft),
-                    top: Math.min(Math.max(8, top), maxTop),
+                    left: Math.min(Math.max(EDGE, left), maxLeft),
+                    top: Math.min(Math.max(min, top), maxTop),
                 };
+            };
+
+            const snapToEdge = (left, top) => {
+                const w = fab.offsetWidth;
+                const h = fab.offsetHeight;
+                const min = minTop();
+                const maxTop = Math.max(min, window.innerHeight - h - EDGE);
+                const clampedTop = Math.min(Math.max(min, top), maxTop);
+                const center = left + w / 2;
+                const snappedLeft = center > window.innerWidth / 2
+                    ? Math.max(EDGE, window.innerWidth - w - EDGE)
+                    : EDGE;
+                return { left: snappedLeft, top: clampedTop };
             };
 
             const applyPos = (left, top) => {
@@ -371,17 +395,26 @@
                 return pos;
             };
 
+            const savePos = pos => {
+                try {
+                    localStorage.setItem('agentFabPosition', JSON.stringify(pos));
+                } catch (e) {}
+            };
+
             try {
                 const saved = JSON.parse(localStorage.getItem('agentFabPosition') || 'null');
                 if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
-                    applyPos(saved.left, saved.top);
+                    const pos = snapToEdge(saved.left, saved.top);
+                    applyPos(pos.left, pos.top);
                 }
             } catch (e) {}
 
             window.addEventListener('resize', () => {
                 if (!fab.style.left) return;
                 const rect = fab.getBoundingClientRect();
-                applyPos(rect.left, rect.top);
+                const pos = snapToEdge(rect.left, rect.top);
+                applyPos(pos.left, pos.top);
+                savePos(pos);
             });
 
             fab.addEventListener('pointerdown', e => {
@@ -389,6 +422,7 @@
                 const rect = fab.getBoundingClientRect();
                 drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left: rect.left, top: rect.top };
                 moved = false;
+                fab.classList.remove('is-snapping');
                 fab.classList.add('is-dragging');
                 try {
                     fab.setPointerCapture(e.pointerId);
@@ -415,11 +449,12 @@
                 drag = null;
                 if (wasMoved) {
                     const rect = fab.getBoundingClientRect();
-                    const pos = clampPos(rect.left, rect.top);
+                    const pos = snapToEdge(rect.left, rect.top);
+                    // Volta para a borda com animação, na mesma altura em que foi solto.
+                    fab.classList.add('is-snapping');
                     applyPos(pos.left, pos.top);
-                    try {
-                        localStorage.setItem('agentFabPosition', JSON.stringify(pos));
-                    } catch (err) {}
+                    savePos(pos);
+                    setTimeout(() => fab.classList.remove('is-snapping'), 340);
                     // O click dispara logo depois do pointerup; ignora se acabou de arrastar.
                     setTimeout(() => {
                         moved = false;

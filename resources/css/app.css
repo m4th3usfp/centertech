@@ -521,6 +521,14 @@
         transition: none;
     }
 
+    .agent-fab.is-snapping {
+        transition:
+            left 0.3s cubic-bezier(0.22, 0.8, 0.35, 1),
+            top 0.3s cubic-bezier(0.22, 0.8, 0.35, 1),
+            box-shadow 0.16s ease,
+            transform 0.16s ease;
+    }
+
     .agent-fab .agent-glyph {
         width: 1.9rem;
         height: 1.9rem;
@@ -904,6 +912,37 @@
         border-radius: 1rem;
         background: var(--c-surface);
         box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 26px 60px -46px var(--c-shadow);
+    }
+
+    /* Leads — densidade do painel: sugestão cortada em 2 linhas e ações num menu "⋯" */
+    .suggestion-text {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .suggestion.is-open .suggestion-text {
+        display: block;
+        -webkit-line-clamp: unset;
+        overflow: visible;
+    }
+
+    .suggestion-toggle {
+        margin-top: 0.15rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--c-accent-strong);
+        cursor: pointer;
+    }
+
+    .suggestion-toggle:hover {
+        text-decoration: underline;
     }
 
     /* -----------------------------------------------------------------------
@@ -1516,8 +1555,10 @@
     .lead-actions {
         width: 100%;
         min-width: 0 !important;
+        max-width: none !important;
         flex-direction: row;
         flex-wrap: wrap;
+        justify-content: flex-start;
         margin-left: 0;
     }
 

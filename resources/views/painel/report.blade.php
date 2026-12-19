@@ -3,9 +3,9 @@
 @section('title', 'Relatório do dia')
 
 @section('content')
-<x-page-header eyebrow="Relatório" title="Relatório do dia"
-    subtitle="Todas as conversas de {{ $date->format('d/m/Y') }}, com prioridade e histórico completo por contato."
-    class="mb-7">
+<x-page-header compact eyebrow="Relatório" title="Relatório do dia"
+    subtitle="Todas as conversas de {{ $date->format('d/m/Y') }}, com prioridade e histórico por contato."
+    class="mb-4">
     <x-slot name="actions">
         {{-- Volta para onde a pessoa estava (sem recarregar) se veio de outra página do CRM; senão vai pro Painel. --}}
         <a href="{{ route('painel.index') }}" id="backLink"
@@ -14,7 +14,7 @@
     </x-slot>
 </x-page-header>
 
-<form method="GET" class="surface mb-6 flex w-full flex-wrap items-center gap-2 p-3 text-sm">
+<form method="GET" class="surface mb-6 flex w-full flex-wrap items-center gap-2 p-3 text-sm md:sticky md:top-[3.85rem] md:z-30">
     <div class="relative w-full sm:w-72">
         <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
@@ -70,33 +70,6 @@
 </div>
 
 <script>
-    let flashHideTimer;
-
-    function bindCopyButtons(scope) {
-        scope.querySelectorAll('[data-copy-link]').forEach(function (button) {
-            button.addEventListener('click', function () {
-                navigator.clipboard.writeText(button.dataset.copyLink).then(function () {
-                    const original = button.textContent;
-                    button.textContent = 'Copiado!';
-                    setTimeout(function () {
-                        button.textContent = original;
-                    }, 1500);
-
-                    const flash = document.getElementById('flashStatus');
-                    if (flash) {
-                        flash.textContent = 'Link copiado! Cole na janela do Chrome da loja ' + button.dataset.store + '.';
-                        flash.classList.remove('hidden');
-
-                        clearTimeout(flashHideTimer);
-                        flashHideTimer = setTimeout(function () {
-                            flash.classList.add('hidden');
-                        }, 20000);
-                    }
-                });
-            });
-        });
-    }
-
     function bindConfirmDelete(scope) {
         scope.querySelectorAll('form.js-confirm-delete').forEach(function (form) {
             form.addEventListener('submit', function (event) {
@@ -107,7 +80,6 @@
         });
     }
 
-    bindCopyButtons(document);
     bindConfirmDelete(document);
 
     document.addEventListener('DOMContentLoaded', setupActionsChart);
@@ -203,7 +175,6 @@
                 .then(function (response) { return response.json(); })
                 .then(function (data) {
                     results.innerHTML = data.html;
-                    bindCopyButtons(results);
                     bindConfirmDelete(results);
                     history.replaceState(null, '', url);
                 });

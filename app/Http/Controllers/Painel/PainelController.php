@@ -153,9 +153,7 @@ class PainelController extends Controller
 
         $decisions->approveFollowup($followup, $request->user());
 
-        $storeCode = $followup->lead->store->code;
-
-        return $this->respond($request, $followup->lead, "Sugestão aprovada. O contato foi para a aba \"Em andamento\": lá ele aparece com os botões de sempre, mais \"Copiar link\" (cole na janela do Chrome da loja {$storeCode}) e \"Desfazer aprovação\" (se desfazer, ele volta para \"Reconectar\").");
+        return $this->respond($request, $followup->lead, "Sugestão aprovada. O contato foi para a aba \"Em andamento\": a resposta pode ser enviada pelo WhatsApp ou pela tela de Atendimento. Se clicou sem querer, use \"Desfazer aprovação\" para ele voltar para \"Reconectar\".");
     }
 
     public function dismissFollowup(Request $request, LeadFollowup $followup, LeadDecisionService $decisions): RedirectResponse|JsonResponse

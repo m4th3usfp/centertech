@@ -33,22 +33,51 @@
 @endsection
 
 @section('content')
-<x-page-header eyebrow="Painel" title="Leads"
-    subtitle="Quem está mais perto de comprar aparece primeiro. Aprove, separe e feche cada contato — tudo em um só lugar."
-    class="mb-7" />
+<x-page-header compact eyebrow="Painel" title="Leads"
+    subtitle="Quem está mais perto de comprar aparece primeiro."
+    class="mb-4" />
 
-<div class="mb-5 grid gap-3 lg:grid-cols-[auto_1fr] lg:items-center">
-    <nav class="flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-2xl border border-line bg-surface-2 p-1 text-sm">
+{{-- Barra de trabalho: fica grudada abaixo do header ao rolar, então filtros e busca
+     continuam à mão sem empurrar a tabela para baixo. --}}
+<div class="leads-toolbar mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-[0_1px_0_rgba(255,255,255,0.04),0_20px_44px_-38px_var(--c-shadow)] md:sticky md:top-[3.85rem] md:z-30 md:backdrop-blur">
+    <nav class="flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-xl border border-line bg-surface-2 p-1 text-xs">
         @foreach ($tabs as $t)
             <a href="{{ route('painel.index', ['tab' => $t, 'store' => $selectedStore, 'search' => $search, 'priority' => $priority, 'category' => $category]) }}"
-                class="whitespace-nowrap rounded-xl px-3 py-1.5 font-semibold transition-colors duration-150 {{ $tab === $t ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-accent-soft hover:text-fg' }}">
+                class="whitespace-nowrap rounded-lg px-2.5 py-1 font-semibold transition-colors duration-150 {{ $tab === $t ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-accent-soft hover:text-fg' }}">
                 {{ $tabLabel[$t] }}
                 <span class="{{ $tab === $t ? 'text-accent-fg/70' : 'text-muted/80' }}">({{ $counts[$t] }})</span>
             </a>
         @endforeach
     </nav>
 
-    <form method="GET" class="w-full text-sm lg:justify-self-end">
+    <form method="GET" class="flex items-center gap-1.5 text-xs">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <input type="hidden" name="store" value="{{ $selectedStore }}">
+        <input type="hidden" name="search" value="{{ $search }}">
+        <input type="hidden" name="category" value="{{ $category }}">
+        <label for="priorityFilter" class="text-muted">Prioridade</label>
+        <select name="priority" id="priorityFilter" onchange="this.form.submit()" class="select py-1 text-xs">
+            <option value="">Todas</option>
+            <option value="alta" @selected($priority === 'alta')>🔥 Alta</option>
+            <option value="media" @selected($priority === 'media')>🟡 Média</option>
+            <option value="baixa" @selected($priority === 'baixa')>⚪ Baixa</option>
+        </select>
+    </form>
+
+    <form method="GET" class="flex items-center gap-1.5 text-xs">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <input type="hidden" name="store" value="{{ $selectedStore }}">
+        <input type="hidden" name="search" value="{{ $search }}">
+        <input type="hidden" name="priority" value="{{ $priority }}">
+        <label for="categoryFilter" class="text-muted">Produto</label>
+        <select name="category" id="categoryFilter" onchange="this.form.submit()" class="select py-1 text-xs">
+            <option value="">Todos</option>
+            <option value="celular" @selected($category === 'celular')>📱 Celular</option>
+            <option value="peca" @selected($category === 'peca')>🔧 Peças</option>
+        </select>
+    </form>
+
+    <form method="GET" class="w-full text-sm sm:ml-auto sm:w-64">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <input type="hidden" name="store" value="{{ $selectedStore }}">
         <input type="hidden" name="priority" value="{{ $priority }}">
@@ -58,37 +87,8 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
             </svg>
             <input type="search" name="search" id="leadSearchInput" value="{{ $search }}" placeholder="Nome, telefone, produto ou mensagem"
-                class="input pl-9 w-full lg:w-80" autocomplete="off">
+                class="input py-1.5 pl-9 w-full text-sm" autocomplete="off">
         </div>
-    </form>
-</div>
-
-<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-    <form method="GET" class="flex w-full items-center gap-2 text-sm sm:w-auto">
-        <input type="hidden" name="tab" value="{{ $tab }}">
-        <input type="hidden" name="store" value="{{ $selectedStore }}">
-        <input type="hidden" name="search" value="{{ $search }}">
-        <input type="hidden" name="category" value="{{ $category }}">
-        <label for="priorityFilter" class="font-medium text-muted">Prioridade:</label>
-        <select name="priority" id="priorityFilter" onchange="this.form.submit()" class="select min-w-0 flex-1 sm:w-auto sm:flex-none">
-            <option value="">Todas</option>
-            <option value="alta" @selected($priority === 'alta')>🔥 Alta</option>
-            <option value="media" @selected($priority === 'media')>🟡 Média</option>
-            <option value="baixa" @selected($priority === 'baixa')>⚪ Baixa</option>
-        </select>
-    </form>
-
-    <form method="GET" class="flex w-full items-center gap-2 text-sm sm:w-auto">
-        <input type="hidden" name="tab" value="{{ $tab }}">
-        <input type="hidden" name="store" value="{{ $selectedStore }}">
-        <input type="hidden" name="search" value="{{ $search }}">
-        <input type="hidden" name="priority" value="{{ $priority }}">
-        <label for="categoryFilter" class="font-medium text-muted">Produto:</label>
-        <select name="category" id="categoryFilter" onchange="this.form.submit()" class="select min-w-0 flex-1 sm:w-auto sm:flex-none">
-            <option value="">Todos</option>
-            <option value="celular" @selected($category === 'celular')>📱 Celular</option>
-            <option value="peca" @selected($category === 'peca')>🔧 Peças</option>
-        </select>
     </form>
 </div>
 
@@ -102,8 +102,6 @@
 
 <script>
     const currentTab = @json($tab);
-
-    let flashHideTimer = null;
 
     (function () {
         const input = document.getElementById('leadSearchInput');
@@ -131,38 +129,12 @@
                 .then(function (response) { return response.json(); })
                 .then(function (data) {
                     results.innerHTML = data.html;
-                    bindCopyButtons(results);
                     bindTooltips(results);
                     results.querySelectorAll('form.js-row-action').forEach(bindRowAction);
                     history.replaceState(null, '', url);
                 });
         }
     })();
-
-    function bindCopyButtons(scope) {
-        scope.querySelectorAll('[data-copy-link]').forEach(function (button) {
-            button.addEventListener('click', function () {
-                navigator.clipboard.writeText(button.dataset.copyLink).then(function () {
-                    const original = button.textContent;
-                    button.textContent = 'Copiado!';
-                    setTimeout(function () {
-                        button.textContent = original;
-                    }, 1500);
-
-                    const flash = document.getElementById('flashStatus');
-                    if (flash) {
-                        flash.textContent = 'Link copiado! Cole na janela do Chrome da loja ' + button.dataset.store + '.';
-                        flash.classList.remove('hidden');
-
-                        clearTimeout(flashHideTimer);
-                        flashHideTimer = setTimeout(function () {
-                            flash.classList.add('hidden');
-                        }, 20000);
-                    }
-                });
-            });
-        });
-    }
 
     let tooltipEl = null;
     let tooltipTimer = null;
@@ -244,7 +216,6 @@
 
                         const restoredRow = document.querySelector('[data-lead-row="' + undo.leadId + '"]');
                         if (restoredRow) {
-                            bindCopyButtons(restoredRow);
                             bindTooltips(restoredRow);
                             restoredRow.querySelectorAll('form.js-row-action').forEach(bindRowAction);
                         }
@@ -305,7 +276,6 @@
 
                     const newRow = document.querySelector('[data-lead-row="' + leadId + '"]');
                     if (newRow) {
-                        bindCopyButtons(newRow);
                         bindTooltips(newRow);
                         newRow.querySelectorAll('form.js-row-action').forEach(bindRowAction);
 
@@ -319,7 +289,6 @@
         });
     }
 
-    bindCopyButtons(document);
     bindTooltips(document);
     document.querySelectorAll('form.js-row-action').forEach(bindRowAction);
 </script>

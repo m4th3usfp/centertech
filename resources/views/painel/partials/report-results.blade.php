@@ -46,7 +46,7 @@
                     <th>Direção</th>
                     <th>Mensagem</th>
                     @if ($canDecide)
-                        <th><div class="ml-auto text-center" style="width: 7rem">Ações</div></th>
+                        <th><div class="ml-auto text-center" style="width: 16rem">Ações</div></th>
                     @endif
                 </tr>
             </thead>
@@ -61,18 +61,7 @@
                         <td class="whitespace-nowrap font-semibold text-fg">{{ $conversation['store']->code }}</td>
                         <td class="whitespace-nowrap" data-label="Contato">
                             <div class="text-fg">{{ $chat->display_name ?: '(sem nome)' }}</div>
-                            <div class="text-xs text-muted">{{ $chat->phone ?? $chat->chat_key }}</div>
-                            @if ($chat->phone)
-                                <button type="button" data-copy-link="https://web.whatsapp.com/send?phone={{ $chat->phone }}" data-store="{{ $conversation['store']->code }}"
-                                    data-tooltip="Copia o link do WhatsApp — cole na janela do Chrome da loja {{ $conversation['store']->code }}."
-                                    class="badge badge-go mt-1.5 transition-colors hover:bg-success/20">
-                                    💬 Copiar link ({{ $conversation['store']->code }})
-                                </button>
-                            @else
-                                <span data-tooltip="O WhatsApp não mandou o telefone real desse contato (ID de privacidade)." class="mt-1 inline-block text-xs text-muted">
-                                    Sem telefone
-                                </span>
-                            @endif
+                            <div class="text-xs text-muted">{{ $chat->phone ?? 'Sem telefone' }}</div>
                             <div class="mt-1.5">
                                 <span class="badge {{ $priorityBadge[$conversation['priority_label']] }}"
                                     @if ($conversation['priority_reason']) data-tooltip="{{ $conversation['priority_reason'] }}" @endif>
